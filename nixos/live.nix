@@ -11,7 +11,7 @@ let
   };
   menuEntry = pkgs.makeDesktopItem {
     name = "buba-install"; desktopName = "Install Buba OS"; icon = "system-software-install";
-    exec = "foot --title=\"Install Buba OS\" sudo buba-install"; categories = [ "System" ];
+    exec = "foot --hold --title=\"Install Buba OS\" sudo buba-install"; categories = [ "System" ];
   };
 in {
   imports = [ "${modulesPath}/installer/cd-dvd/iso-image.nix" "${modulesPath}/profiles/all-hardware.nix" ];
@@ -25,6 +25,9 @@ in {
       squashfsCompression = "zstd -Xcompression-level 15";
       storeContents = [ config.buba.installedSystem ];
       appendToMenuLabel = " live";
+      grubTheme = null;
+      splashImage = config.buba.menuPicture;
+      efiSplashImage = config.buba.menuPicture;
     };
     image.baseName = lib.mkForce "buba-os-x86_64";
 

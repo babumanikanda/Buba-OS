@@ -1,7 +1,13 @@
 # What the live USB system and the installed system share.
 { pkgs, lib, ... }:
-let buba = pkgs.callPackage ./package.nix { };
+let
+  buba = pkgs.callPackage ./package.nix { };
+  menuPicture = pkgs.runCommand "buba-menu.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+    magick ${../wallpapers/dusk.png} -resize 1920x1080! -fill black -colorize 45% -strip PNG24:$out
+  '';
 in {
+  options.buba.menuPicture = lib.mkOption { type = lib.types.package; default = menuPicture; description = "Background of the boot menus."; };
+  config = {
   system.nixos.distroName = "Buba OS";
   system.stateVersion = "26.11";
   networking.hostName = lib.mkDefault "buba";
@@ -56,4 +62,5 @@ in {
     git pciutils usbutils
   ];
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
+  };
 }
