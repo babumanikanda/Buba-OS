@@ -28,7 +28,10 @@ in {
 
   # --- hardware
   hardware.enableRedistributableFirmware = true;
+  hardware.cpu.intel.updateMicrocode = true;   # bug fixes for the processor, loaded first; the other maker's file is ignored
+  hardware.cpu.amd.updateMicrocode = true;
   hardware.graphics.enable = true;
+  hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];   # video decoding on Intel; Mesa already has it for AMD
   hardware.bluetooth.enable = true;
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
