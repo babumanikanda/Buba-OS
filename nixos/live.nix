@@ -3,7 +3,7 @@
 let
   installer = pkgs.writeShellApplication {
     name = "buba-install";
-    runtimeInputs = with pkgs; [ util-linux e2fsprogs nixos-install-tools coreutils gnused gawk shadow ];
+    runtimeInputs = with pkgs; [ util-linux e2fsprogs nixos-install-tools coreutils gnused gawk shadow nix ];
     text = ''
       SYSTEM=${config.buba.installedSystem}
       SOURCE=${../.}

@@ -81,7 +81,10 @@ finish() { umount -R "$MNT" 2>/dev/null || true; }
 trap finish EXIT
 
 echo "Copying the system. This takes a few minutes."
-nixos-install --root "$MNT" --system "$SYSTEM" --no-root-passwd --no-channel-copy
+total=$(nix-store -qR "$SYSTEM" | wc -l)
+nixos-install --root "$MNT" --system "$SYSTEM" --no-root-passwd --no-channel-copy 2>&1 |
+    awk -v t="$total" '/^copying path/ { n++; if (n % 20 == 0) { printf "\r  %d%%", 100 * n / t; fflush() } next } { print }'
+echo
 
 echo "Creating the account"
 nixos-enter --root "$MNT" -- useradd -m -G wheel,video,input,networkmanager "$user"
