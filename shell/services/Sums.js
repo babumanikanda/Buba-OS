@@ -1,8 +1,8 @@
 .pragma library
-// Simple sums for the launcher: + - * / % ^ ( ) and pi, sqrt. A small parser, never eval().
+// Simple sums for the launcher: + - * / % ^ ** ( ) and pi, sqrt. A small parser, never eval().
 
 function evaluate(src) {
-    var s = src.replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, "");
+    var s = src.replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, "").replace(/\*\*/g, "^");
     if (!/\d|pi/.test(s) || !/[-+*\/%^(]/.test(s)) return null;
     var i = 0;
     function fail() { throw new Error("syntax"); }

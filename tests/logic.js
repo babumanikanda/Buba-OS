@@ -44,7 +44,7 @@ assert(run(0, 100, "panel", true).max < 100.05);
 const a = spring.step(50, 300, 0, "retreat", false, 1 / 240);
 assert(a.value > 50, "an interrupted spring first keeps going");
 
-for (const [q, r] of [["12*3.5", "42"], ["2^10/4", "256"], ["(1+2)*3", "9"], ["-2^2", "-4"], ["2^-1", "0.5"], ["0.1+0.2", "0.3"], ["sqrt(16)+1", "5"], ["7%4", "3"], ["2*pi", "6.28318530718"], ["1,000*2", "2000"],
+for (const [q, r] of [["12*3.5", "42"], ["2^10/4", "256"], ["(1+2)*3", "9"], ["-2^2", "-4"], ["2^-1", "0.5"], ["0.1+0.2", "0.3"], ["sqrt(16)+1", "5"], ["7%4", "3"], ["2*pi", "6.28318530718"], ["1,000*2", "2000"], ["2**10", "1024"], ["10%3", "1"], ["2***3", null], ["5/0", null], ["0/0", null],
     ["42", null], ["1/0", null], ["2+", null], ["c++", null], ["alert(1)", null], ["foot-client", null]]) assert.strictEqual(sums.evaluate(q), r, q);
 
 const names = ["Firefox", "Files", "Foot", "LibreOffice Calc"];
