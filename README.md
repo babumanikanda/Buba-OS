@@ -35,7 +35,8 @@ read-only layer, so it cannot write to it.
    "Fully Decrypted", use drive C. If not, BitLocker hides the file from GRUB: make a separate 4 GB NTFS volume in
    Disk Management, check that BitLocker is off for it too, and use that one.
 2. Copy `buba-os-x86_64.iso` straight into the drive, for example `C:\buba-os-x86_64.iso`. Not in a folder, not zipped, same name.
-3. In Grub2Win add a menu entry that uses your own custom code and paste:
+3. In Grub2Win add a menu entry that uses your own custom code and paste this.
+   Do not use its ISO import: it only knows the file layout of some distros and says "kernel file was not found".
 
    ```
    insmod part_gpt
