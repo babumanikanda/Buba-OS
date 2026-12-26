@@ -149,7 +149,8 @@ cmd_lock() {
 cmd_idle_suspend() {   # only while a battery of the computer itself is draining: not a PC, not a mouse battery
     local d
     for d in "${BUBA_POWER:-/sys/class/power_supply}"/*; do
-        [ "$(cat "$d/type" 2>/dev/null)" = Battery ] && [ "$(cat "$d/scope" 2>/dev/null)" != Device ] || continue
+        [ "$(cat "$d/type" 2>/dev/null)" = Battery ] || continue
+        [ "$(cat "$d/scope" 2>/dev/null)" != Device ] || continue
         [ "$(cat "$d/status" 2>/dev/null)" = Discharging ] && { systemctl suspend; return; }
     done
     return 0
