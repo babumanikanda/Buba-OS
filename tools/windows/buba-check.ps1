@@ -3,7 +3,7 @@
 # It only reads. It never changes partitions, BitLocker, Secure Boot, Grub2Win, boot entries, power
 # settings or the registry. It deletes nothing and does not use the internet.
 # It writes its report (buba-report.txt, next to this script) and, only after a "yes",
-# the copy of the ISO file and the text on the clipboard.
+# the ISO file joined from its parts, the copy of the ISO file and the text on the clipboard.
 # For Windows PowerShell 5.1. Keep this file ASCII.
 
 # An ISO is good when its SHA-256 is in the file SHA256SUMS that came with it, or in this list.
@@ -190,22 +190,58 @@ function Get-IsoInfo([string]$Path) {
     }
 }
 
-function Find-Iso {
-    # Next to the script, in Downloads, one folder below both, and in the top folder of each drive.
+function Get-SearchFolder {
+    # Next to the script and one folder above it (after "Extract All"), in Downloads, one folder below them,
+    # and the top folder of each drive.
     $downloads = Read-Safe { Get-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' `
         '{374DE290-123F-4565-9164-39C4925E467B}' } "$env:USERPROFILE\Downloads"
-    $folders = foreach ($top in $PSScriptRoot, $downloads) {
+    $folders = foreach ($top in $PSScriptRoot, ($PSScriptRoot -replace '\\[^\\]+$', ''), $downloads) {
+        if ($top -notlike '?:\*') { continue }
         $top
         Read-Safe { Get-ChildItem -LiteralPath $top -Directory -ErrorAction Stop | ForEach-Object { "$($top.TrimEnd('\'))\$($_.Name)" } } @()
     }
-    $folders = @($folders) + @(Read-Safe { Get-PSDrive -PSProvider FileSystem -ErrorAction Stop |
+    $drives = @(Read-Safe { Get-PSDrive -PSProvider FileSystem -ErrorAction Stop |
         Where-Object { $_.Name -match '^[A-Za-z]$' } | ForEach-Object { "$($_.Name):\" } } @())
-    $script:Sums = @(foreach ($folder in $folders) {
+    @($folders) + $drives | Select-Object -Unique
+}
+
+function Join-Iso([string[]]$Folders) {
+    # A file of a GitHub release must be smaller than 2 GB, so the ISO comes in parts there: ...iso.001, ...iso.002
+    foreach ($folder in $Folders) {
+        $folder = $folder.TrimEnd('\')
+        $parts = @(Read-Safe { Get-ChildItem -LiteralPath "$folder\" -Filter "$IsoName.0*" -File -ErrorAction Stop | Sort-Object Name } @())
+        if (-not $parts -or (Test-Path -LiteralPath "$folder\$IsoName")) { continue }
+        $listed = @(Read-Safe { Get-Content -LiteralPath "$folder\SHA256SUMS" -ErrorAction Stop } @() |
+            Where-Object { "$_" -match "($([regex]::Escape($IsoName))\.0\d\d)\s*$" } | ForEach-Object { $Matches[1] })
+        $missing = @($listed | Where-Object { $parts.Name -notcontains $_ })
+        if ($missing -or $parts.Count -lt 2) {
+            Write-Host "A part of the ISO is missing in $(Hide-User $folder)$(if ($missing) { ": $($missing -join ', ')" }). Download it too, then start this check again." -ForegroundColor Yellow
+            continue
+        }
+        $size = ($parts | Measure-Object Length -Sum).Sum
+        $drive = $Disks | ForEach-Object { $_.Parts } | Where-Object { $_.Letter -eq $folder.Substring(0, 1) } | Select-Object -First 1
+        if ($drive -and $drive.Free -lt $size + 1GB) {
+            Write-Host "The ISO is here in parts, but drive $($drive.Letter): needs $(Format-GB ($size + 1GB)) of free space to join them." -ForegroundColor Yellow
+            continue
+        }
+        if (-not (Confirm-Yes "The ISO is here in $($parts.Count) parts ($(Hide-User $folder)). Join them into one file of $(Format-GB $size)?")) { continue }
+        Write-Host 'Joining. This can take some minutes. Do not close this window...'
+        try {
+            $out = (New-Item -ItemType File -Path "$folder\$IsoName" -ErrorAction Stop).OpenWrite()
+            try {
+                foreach ($p in $parts) { $in = $p.OpenRead(); try { $in.CopyTo($out, 4MB) } finally { $in.Dispose() } }
+            } finally { $out.Dispose() }
+        } catch { Write-Host "Joining failed: $($_.Exception.Message)" -ForegroundColor Red }
+    }
+}
+
+function Find-Iso([string[]]$Folders) {
+    $script:Sums = @(foreach ($folder in $Folders) {
         Read-Safe { Get-Content -LiteralPath "$($folder.TrimEnd('\'))\SHA256SUMS" -ErrorAction Stop } @() |
             Where-Object { "$_" -match '^([0-9a-fA-F]{64})\s' } | ForEach-Object { $_.Substring(0, 64) }
     })
     $seen = @{}
-    foreach ($folder in $folders) {
+    foreach ($folder in $Folders) {
         $names = @(Read-Safe { Get-ChildItem -LiteralPath $folder -Filter 'buba-os*.iso' -File -ErrorAction Stop } @())
         foreach ($n in $names) {
             $path = "$($folder.TrimEnd('\'))\$($n.Name)"
@@ -409,7 +445,9 @@ $Grub2Win = Read-Safe { Get-Grub2Win }
 
 Write-Host 'Reading the disks...'
 $Disks = @(Get-DiskList)
-$Isos = @(Find-Iso)
+$Folders = @(Get-SearchFolder)
+Join-Iso $Folders
+$Isos = @(Find-Iso $Folders)
 
 Write-Host ''
 Say "Buba OS check, $(Get-Date -Format 'yyyy-MM-dd HH:mm')" 'White'

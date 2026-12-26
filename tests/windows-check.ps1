@@ -88,6 +88,12 @@ function Test-Case([string]$Name, [scriptblock]$Setup, [string[]]$Files, [string
     if ($problems) { $script:fails++; "FAIL $Name"; $problems; $screen } else { "ok   $Name"; if ($Show) { $screen } }
 }
 
+function Split-Other([string]$Folder) {   # what a GitHub release holds: the ISO in two parts and the sums of all files
+    $text = Get-Content -Raw "$temp/other"
+    Set-Content -NoNewline -LiteralPath "$Folder\$iso.001" -Value $text.Substring(0, 5)
+    Set-Content -NoNewline -LiteralPath "$Folder\$iso.002" -Value $text.Substring(5)
+    Set-Content -LiteralPath "$Folder\SHA256SUMS" -Value "$other  $iso", "$('0' * 64)  $iso.001", "$('1' * 64)  $iso.002"
+}
 $downloaded = "$TestFolder\buba-os-iso\$iso = good"
 Test-Case 'fine, copy to the Windows disk' { $M.Answers = '1', 'yes', '1', 'yes' } $downloaded `
     'OK +Secure Boot is off', 'OK +The ISO is good and in the right place: C:', 'Copied to C:\\buba-os-x86_64.iso: SHA-256 OK', 'OK +Room for a 60 GB.*drive D: on disk 1',
@@ -105,6 +111,11 @@ Test-Case 'ISO missing' { } @() 'FIX +buba-os-x86_64.iso was not found', 'NEXT S
 Test-Case 'wrong hash' { } "D:\$iso = bad" 'FIX +D:\\buba-os-x86_64.iso is damaged', 'WRONG SHA-256', 'NEXT STEP: Download'
 Test-Case 'new build, known only from SHA256SUMS' { Copy-Item "$temp/other" "$TestFolder\buba-os-iso\$iso"; Set-Content "$TestFolder\buba-os-iso\SHA256SUMS" "$other  ./$iso"
     $M.Answers = '1', 'yes' } @() 'Copied to C:.*SHA-256 OK', 'same as SHA256SUMS', 'OK +The ISO is good'
+Test-Case 'release, ISO in two parts' { Split-Other "$TestFolder"; $M.Answers = 'yes', '1', 'yes' } @() 'Copied to C:.*SHA-256 OK', 'same as SHA256SUMS', 'OK +The ISO is good' 'FIX' `
+    { (Get-FileHash "$TestFolder\$iso").Hash -eq $other -and (Get-FileHash "C:\$iso").Hash -eq $other -and $screen -match 'in 2 parts' }
+Test-Case 'release, no to joining' { Split-Other "$TestFolder"; $M.Answers = 'no' } @() 'FIX +buba-os-x86_64.iso was not found' 'OK +The ISO' { -not (Test-Path "$TestFolder\$iso") }
+Test-Case 'release, one part missing' { Split-Other "$TestFolder"; Remove-Item "$TestFolder\$iso.002" } @() 'FIX +buba-os-x86_64.iso was not found' 'OK +The ISO' { $screen -match 'part of the ISO is missing.*iso\.002' -and -not (Test-Path "$TestFolder\$iso") }
+Test-Case 'release, disk too full to join' { Split-Other "$TestFolder"; $M.Parts | Where-Object DriveLetter -EQ 'C' | ForEach-Object { $_.Vol.SizeRemaining = 1GB } } @() 'FIX +buba-os-x86_64.iso was not found' 'OK +The ISO' { $screen -match 'to join them' }
 Test-Case 'older build' { Set-Content "$TestFolder\buba-os-iso\SHA256SUMS" "$old  ./$iso" } "D:\$iso = old" 'FIX +D:.*an older build', 'OLDER BUILD', 'NEXT STEP: Download the newest' 'OK +The ISO'
 Test-Case 'never overwrites' { $M.Answers = '2', 'yes' } $downloaded, "D:\$iso = bad" 'FIX +D:\\buba', 'NEXT STEP: Rename or remove D:' 'Copied' { (Get-Content "D:\$iso") -eq 'something else' }
 Test-Case 'bad copy next to a good one' { } "D:\$iso = good", "C:\$iso = bad" 'OK +The ISO is good.*D:', 'FIX +C:', 'NEXT STEP: Rename or remove C:'
@@ -116,12 +127,12 @@ Test-Case 'every Windows command fails' { $M.Broken = $true; $M.Answers = '1', '
 
 Remove-Item -Recurse -Force $temp
 
-# The script may only read. Three commands write, and each may stand there once.
+# The script may only read. Four commands write, and each may stand there once.
 $ast = [Management.Automation.Language.Parser]::ParseFile("$repo/tools/windows/buba-check.ps1", [ref]$null, [ref]$null)
 $own = $ast.FindAll({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] }, $true).Name
 $writes = $ast.FindAll({ $args[0] -is [Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { "$($_.GetCommandName())" } |
-    Where-Object { $_ -and $own -notcontains $_ -and $_ -notmatch '^(Get|Test|Confirm|Read|Select|Where|Sort|ForEach|Write)-' } | Sort-Object
-if ("$writes" -ne 'Copy-Item Set-Clipboard Set-Content') { $fails++; "FAIL commands that write: $writes" }
+    Where-Object { $_ -and $own -notcontains $_ -and $_ -notmatch '^(Get|Test|Confirm|Read|Select|Where|Sort|ForEach|Measure|Write)-' } | Sort-Object
+if ("$writes" -ne 'Copy-Item New-Item Set-Clipboard Set-Content') { $fails++; "FAIL commands that write: $writes" }
 if ($blocks.Count -ne 2) { $fails++; "FAIL README.md should hold two GRUB texts, found $($blocks.Count)" }
 if ($fails) { "$fails failed"; exit 1 }
 'Windows check ok (stand-ins on Linux, not a real Windows)'
