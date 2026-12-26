@@ -1,47 +1,93 @@
+<div align="center">
+
 # Buba OS
 
-A glass desktop shell for Linux: a floating bar, one pill that grows into panels, a launcher, quick settings,
-a lock screen and matching login and boot looks. It runs on top of your normal distro with
-[Hyprland](https://hypr.land) (the program that draws and arranges windows) and
-[Quickshell](https://quickshell.org) (the program that draws the bar and panels, written in QML).
+**A calm glass desktop for Linux, as a complete system you can start without installing.**
 
-There are two ways to use it:
+Built on [NixOS](https://nixos.org), [Hyprland](https://hypr.land) and [Quickshell](https://quickshell.org).
 
-| | What you get |
+[Download](https://github.com/babumanikanda/Buba-OS/releases) ·
+[Try it](#bootable-system) ·
+[Install](#install-it-next-to-windows-optional) ·
+[Keys](#keys) ·
+[Help](#when-something-breaks)
+
+![Buba OS home panel with player, timer, to-do list, calendar and notifications](docs/home-panel.png)
+
+</div>
+
+> [!WARNING]
+> **This is a beta.** It has run in virtual machines only, not yet on a real laptop. Back up your files before you install it.
+
+## What you get
+
+- **One pill that grows.** The button in the middle of the bar opens into the home panel, launcher, clipboard history or power menu.
+- **A launcher that also does sums.** Press Super and type an app, a file name or `12*3.5`.
+- **Quick settings.** Wi-Fi, Bluetooth, sound, brightness, night light and power mode in one place.
+- **One look everywhere.** Light and dark theme, an accent colour taken from your wallpaper, and matching lock screen, login screen
+  and boot splash.
+- **Everyday apps included.** Firefox, files, terminal, text editor, calculator, picture and video viewer.
+- **Ways back.** Safe mode without effects, and older versions of the system in the boot menu.
+- **No telemetry.** The Buba OS desktop collects nothing and sends nothing. Firefox has its own privacy settings.
+
+| Desktop | Launcher |
 |---|---|
-| **Bootable system** (ISO) | A complete operating system: boot it from USB, and install it if you like it. Kernel, drivers and packages come from [NixOS](https://nixos.org). |
-| **Desktop only** (`install.sh`) | Adds the desktop to a Linux you already have. Your present desktop stays the default. |
+| ![Desktop with the floating bar](docs/desktop.png) | ![Launcher with a list of apps](docs/launcher.png) |
+| **Quick settings** | **Lock screen** |
+| ![Quick settings on the sea wallpaper](docs/quick-settings.png) | ![Lock screen with a large clock](docs/lock.png) |
 
-![Home panel, captured from Hyprland in a test VM](docs/home-panel.png)
+The pictures come from test systems. The one of quick settings was taken without blur.
+
+## Two ways to use it
+
+| | What it is | Start here |
+|---|---|---|
+| **Bootable system** | A complete operating system. Start it from a USB stick or an ISO file, install it if you like it. | [Bootable system](#bootable-system) |
+| **Desktop only** | Adds the desktop to a Linux you already have. Your present desktop stays. | [Desktop only](#desktop-only) |
 
 ## Bootable system
 
-**Get the ISO** from the [releases page](https://github.com/babumanikanda/Buba-OS/releases). It comes in two parts, because a file there
-must be smaller than 2 GB; the release says how to join them, and on Windows `buba-check` does it for you. The GitHub package
-`ghcr.io/babumanikanda/buba-os` holds it in one piece (`oras pull ghcr.io/babumanikanda/buba-os:latest`). The newest untested build is
-under Actions, "Build ISO", Artifacts. Or build it on a Linux with Nix: `nix build .#iso`.
+**You need** a 64-bit PC with UEFI, 4 GB of memory and Secure Boot switched off, because the image is not signed. Installing takes
+an empty partition of 30 GB or more. If BitLocker is on in Windows, save its recovery key before you change Secure Boot.
 
-**Make the USB stick** (or see "No USB stick" below). Write the `.iso` to an 8 GB or larger stick with Rufus (choose "DD image" when it asks) or balenaEtcher.
-This erases the stick.
+### 1. Get the ISO
 
-**Boot it.** Restart, open the boot menu (often F12, F9 or Esc) and choose the stick. Secure Boot must be off, because the
-image is not signed. If BitLocker is on in Windows, save its recovery key before you change that setting.
-The live system starts by itself and changes nothing on the computer.
+From the [releases page](https://github.com/babumanikanda/Buba-OS/releases) download these four files into one folder:
+`buba-os-x86_64.iso.001`, `buba-os-x86_64.iso.002`, `SHA256SUMS` and `buba-check.zip`. The ISO is in two parts because a file there
+must be smaller than 2 GB.
+
+- **Windows:** extract `buba-check.zip` and double-click `buba-check.cmd`. It joins the parts and checks the result.
+- **Linux and macOS:** `cat buba-os-x86_64.iso.00? > buba-os-x86_64.iso`
+
+<details>
+<summary>Other ways to get it</summary>
+
+- In one piece, with [ORAS](https://oras.land): `oras pull ghcr.io/babumanikanda/buba-os:latest`
+- Build it on a Linux with Nix: `nix build .#iso`
+- The newest untested build: Actions, "Build ISO", Artifacts
+
+</details>
+
+### 2. Start it
+
+The live system starts by itself and installs nothing. Choose one way:
+
+- **With a USB stick** of 8 GB or more: write the `.iso` to it with balenaEtcher or Rufus ("DD image" when it asks). **This erases the
+  stick.** Restart, open the boot menu (often F12, F9 or Esc) and choose the stick.
+- **Without one:** follow the next section.
 
 ### No USB stick
 
-Grub2Win can start the ISO file from the hard disk. The file is only read: the live system opens that drive through a
-read-only layer, so it cannot write to it.
+Grub2Win, a boot menu for Windows PCs, can start the ISO file from the hard disk. The file is only read: the live system opens that
+drive through a read-only layer, so it cannot write to it.
 
-1. **Check the laptop.** Extract `buba-check.zip` from the release and double-click `buba-check.cmd`. It reads the disks, Secure Boot
-   and BitLocker and says what is fine and what is not. If you say yes it also joins the parts of the ISO, copies it to the right
-   place and puts the code below on the clipboard. It changes nothing else.
-   By hand: `manage-bde -status`, run as administrator, must say "Fully Decrypted" for the drive that gets the ISO file, because
-   BitLocker hides the file from GRUB. If drive C is encrypted, use another drive.
-2. **Copy** `buba-os-x86_64.iso` straight into that drive, for example `C:\buba-os-x86_64.iso`. Not in a folder, not zipped, same
-   name. Starting and installing are faster from an SSD than from a hard disk.
+1. **Check the laptop.** `buba-check` reads the disks, Secure Boot and BitLocker and says what is fine and what is not. If you say
+   yes, it also copies the ISO to the right place and puts the code below on the clipboard. It changes nothing else.
+2. **Copy the ISO** straight into a drive, for example `C:\buba-os-x86_64.iso`, if `buba-check` has not done it. Not in a folder, same
+   name. The drive must not be encrypted by BitLocker, which hides the file from GRUB: `manage-bde -status`, run as administrator,
+   must say "Fully Decrypted". An SSD is faster than a hard disk.
 3. **Add the menu entry.** In Grub2Win: Manage Boot Menu, Add A New Entry, Type "Custom Code", give it a title, Edit Custom Code,
-   paste this, File > Save, File > Exit, then OK, Apply and OK. This was tested, the ISO import of Grub2Win was not.
+   paste this, File > Save, File > Exit, then OK, Apply and OK. Do not use "Import ISO", it does not know this ISO.
 
    ```
    insmod part_gpt
@@ -66,24 +112,24 @@ read-only layer, so it cannot write to it.
    fi
    ```
 
-4. Use **Restart** in Windows, not Shut down: Shut down keeps Windows half asleep on the disk. Choose the entry in the Grub2Win menu.
+4. **Restart** Windows. Do not use Shut down: it keeps Windows half asleep on the disk. Choose the entry in the Grub2Win menu.
 
-Secure Boot must be off here too. Leave the ISO file where it is until you have installed or no longer need the live system.
-
-**The screen stays black?** In the live menu choose the line that ends in "without the NVIDIA driver". If that does not help:
-Options, "No modesetting", then the first line. The installed system has the first choice in its own menu too; there the second one
-is: press `e` on a line, add the word `nomodeset` at the end of the line that starts with `linux`, press Ctrl+X.
+Leave the ISO file where it is until you have installed or no longer need the live system.
 
 ### Install it next to Windows (optional)
 
-1. Back up your files.
-2. In Windows Disk Management shrink a drive by 30 GB or more (60 GB is comfortable: type 61440), choose "New Simple Volume" on the
-   free space, "Do not assign a drive letter" and "Do not format this volume". If Windows wants to convert the disk to a dynamic
-   disk, say No and stop: that disk cannot be used this way.
-3. Start the live system, press Super, open **Install Buba OS**. It lists every partition with its disk, size and place, and accepts
-   only one without data. Compare with Disk Management, type its name, choose a user name and password, and type `ERASE`.
-   It formats that one partition. A hard disk can need half an hour or more.
-4. In Windows add a second Grub2Win entry with custom code, the same way as above:
+The installer formats the one empty partition you choose. It never writes the partition table, the EFI partition or a partition that
+holds data.
+
+1. **Back up your files.**
+2. **Make room.** In Windows Disk Management shrink a drive by 30 GB or more (60 GB is comfortable: type 61440). Choose "New Simple
+   Volume" on the free space, "Do not assign a drive letter" and "Do not format this volume". If Windows wants to convert the disk to
+   a dynamic disk, say No and stop: that disk cannot be used this way.
+3. **Install.** Start the live system, press Super and open **Install Buba OS**. It lists every partition with its disk, size and
+   place. Compare with Disk Management, type the name of yours, choose a user name and password, and type `ERASE`. A hard disk can
+   need half an hour or more.
+4. **Add it to the boot menu.** The installer does not touch your PC's boot loader. In Windows add a second Grub2Win entry with
+   custom code, the same way as above:
 
    ```
    insmod part_gpt
@@ -93,11 +139,11 @@ is: press `e` on a line, add the word `nomodeset` at the end of the line that st
    configfile /boot/grub/grub.cfg
    ```
 
-The installer never writes the partition table, the EFI partition or a partition that holds data.
+### Change or update the system
 
-**Change or update the system.** The source is in `/etc/nixos`. Edit `nixos/common.nix` and run
-`sudo nixos-rebuild switch --flake /etc/nixos#buba`. The boot menu keeps the older versions, so a bad change can be undone by
-choosing the previous one. For NVIDIA's own driver see `nixos/nvidia.nix`; it is off, and Linux uses its built-in driver.
+The source is in `/etc/nixos`. Edit `nixos/common.nix` and run `sudo nixos-rebuild switch --flake /etc/nixos#buba`. The boot menu
+keeps the older versions, so you can undo a bad change by choosing the previous one. This was not tested after an installation yet.
+For NVIDIA's own driver see `nixos/nvidia.nix`; it is off, and Linux uses its built-in driver.
 
 ## Desktop only
 
@@ -124,6 +170,8 @@ Optional, after the desktop has worked for a few days:
 
 ## Keys
 
+Super is the Windows key.
+
 | Key | Does |
 |---|---|
 | Super | Launcher: apps, files, sums |
@@ -143,12 +191,25 @@ Optional, after the desktop has worked for a few days:
 
 ## When something breaks
 
+**The screen stays black at the start.** In the live menu choose the line that ends in "without the NVIDIA driver". If that does not
+help: Options, "No modesetting", then the first line. The installed system has the first choice in its own menu too. For the second
+one, press `e` on a line there, add the word `nomodeset` at the end of the line that starts with `linux`, and press Ctrl+X.
+
+**The desktop misbehaves.**
+
 1. `Super+Shift+B`: safe mode, no blur and no animations.
-2. `Super+Shift+E`: log out and choose your old desktop.
-3. `Ctrl+Alt+F3`, log in, then `~/.local/bin/buba restore`: puts the replaced configs back.
+2. `Super+Shift+E`: leave the session. With "Desktop only" you can then choose your old desktop.
+3. "Desktop only": `Ctrl+Alt+F3`, log in, then `~/.local/bin/buba restore` puts the replaced configs back.
 
 The shell restarts by itself after a crash. After three crashes in a minute it stops and shows a message.
-`buba log` shows the last errors, `buba perf` measures idle CPU and memory.
+`buba log` shows the last errors, `buba doctor` reports the hardware, `buba perf` measures idle CPU and memory.
+
+**Known limits**
+
+- NVIDIA graphics were not tested.
+- With an external screen connected, the laptop's own screen stays on when you close the lid.
+- Bluetooth devices that ask for a code cannot be paired yet.
+- There is no printing.
 
 ## Settings
 
@@ -157,7 +218,10 @@ Name, clock and battery limits apply at once. Terminal, keyboard and scale need 
 such as `1.25`.
 Your own Hyprland lines go in `~/.config/buba/user.lua`.
 
-## Layout
+## For developers
+
+<details>
+<summary>Where things are</summary>
 
 | Path | What |
 |---|---|
@@ -171,8 +235,13 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 | `tests/run.sh` | checks that need no desktop |
 | `tools/` | the Windows check, the release script, scripts that made the wallpapers and the icon file |
 
-`qs -p shell/test.qml` opens the kit test page. After editing `shell/kit/glass.frag`, rebuild it with
-`qsb --glsl "300 es,120,150" --hlsl 50 --msl 12 -o glass.frag.qsb glass.frag`.
+</details>
+
+- `tests/run.sh` runs the checks that need no desktop.
+- `qs -p shell/test.qml` opens the kit test page.
+- After editing `shell/kit/glass.frag`, rebuild it with
+  `qsb --glsl "300 es,120,150" --hlsl 50 --msl 12 -o glass.frag.qsb glass.frag`.
+- [docs/RELEASE.md](docs/RELEASE.md) explains how a release is made.
 
 ## Credits
 
