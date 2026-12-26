@@ -29,8 +29,13 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 - `buba-install` formats one empty partition and nothing else. The system writes `/boot/grub/grub.cfg` on its own partition and installs no bootloader; Grub2Win opens that file. Keep `boot.loader.grub.device = "nodev"`.
 - Without a USB stick GRUB passes `findiso=`, and `nixos/find-iso.sh` attaches the ISO file in the initrd (NixOS itself dropped this). It opens the Windows drive only through a read-only loop device, and the loop driver rejects every write itself, whatever the filesystem driver does.
 - Windows drives open read-only in the file manager (`udisks2` settings in `nixos/common.nix`).
+- `find-iso.sh` must not end before udev's queue is empty. Older loop device events otherwise make `BUBA_OS` disappear for a
+  moment, and systemd goes on without the image (seen in 1 of 2 starts in a slow VM).
+- The installer copies the source with its executable bits. Without them the first rebuild gives a desktop that cannot start.
+- Never save a path into the package: it changes with every update. Built-in wallpapers are saved by name (`Config.picture`).
 
 ## Testing
 
-- `tests/run.sh` needs no desktop.
+- `tests/run.sh` needs no desktop. `tests/windows-check.ps1` needs PowerShell and uses stand-ins for the Windows commands.
+- Both GRUB codes in the README ran in the GRUB of Grub2Win 3.0.5.6 in a VM. The Windows program itself was never run.
 - In a slow VM set `QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=60000`; otherwise Qt redraws forever, because frames take over 100 ms.

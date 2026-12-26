@@ -31,12 +31,15 @@ The live system starts by itself and changes nothing on the computer.
 Grub2Win can start the ISO file from the hard disk. The file is only read: the live system opens that drive through a
 read-only layer, so it cannot write to it.
 
-1. In Windows open a terminal as administrator and run `manage-bde -status C:`. If it says "Protection Off" and
-   "Fully Decrypted", use drive C. If not, BitLocker hides the file from GRUB: make a separate 4 GB NTFS volume in
-   Disk Management, check that BitLocker is off for it too, and use that one.
-2. Copy `buba-os-x86_64.iso` straight into the drive, for example `C:\buba-os-x86_64.iso`. Not in a folder, not zipped, same name.
-3. In Grub2Win add a menu entry that uses your own custom code and paste this.
-   Do not use its ISO import: it only knows the file layout of some distros and says "kernel file was not found".
+1. **Check the laptop.** Put `tools/windows/buba-check.cmd` and `buba-check.ps1` in one folder and double-click the `.cmd`. It reads
+   the disks, Secure Boot and BitLocker and says what is fine and what is not. If you say yes it also copies the ISO file to the
+   right place and the code below to the clipboard. It changes nothing else.
+   By hand: `manage-bde -status`, run as administrator, must say "Fully Decrypted" for the drive that gets the ISO file, because
+   BitLocker hides the file from GRUB. If drive C is encrypted, use another drive.
+2. **Copy** `buba-os-x86_64.iso` straight into that drive, for example `C:\buba-os-x86_64.iso`. Not in a folder, not zipped, same
+   name. Starting and installing are faster from an SSD than from a hard disk.
+3. **Add the menu entry.** In Grub2Win: Manage Boot Menu, Add A New Entry, Type "Custom Code", give it a title, Edit Custom Code,
+   paste this, File > Save, File > Exit, then OK, Apply and OK. This was tested, the ISO import of Grub2Win was not.
 
    ```
    insmod part_gpt
@@ -50,24 +53,34 @@ read-only layer, so it cannot write to it.
    set iso_path=/buba-os-x86_64.iso
    export iso_path
    search --no-floppy --set=isodev --file $iso_path
-   loopback buba ($isodev)$iso_path
-   set root=(buba)
-   configfile /boot/grub/loopback.cfg
+   if [ -n "$isodev" ] ; then
+     loopback buba ($isodev)$iso_path
+     set root=(buba)
+     configfile /boot/grub/loopback.cfg
+   else
+     echo "GRUB cannot see $iso_path on any disk. Disks it can see:"
+     ls
+     sleep 60
+   fi
    ```
 
 4. Use **Restart** in Windows, not Shut down: Shut down keeps Windows half asleep on the disk. Choose the entry in the Grub2Win menu.
 
 Secure Boot must be off here too. Leave the ISO file where it is until you have installed or no longer need the live system.
 
+**The screen stays black?** In the live menu choose the line that ends in "without the NVIDIA driver". If that does not help:
+Options, "No modesetting", then the first line. The installed system has both choices in its own menu.
+
 ### Install it next to Windows (optional)
 
-
 1. Back up your files.
-2. In Windows Disk Management shrink a drive by 30 GB or more, choose "New Simple Volume" on the free space and select
-   "Do not format this volume".
-3. Start the live system, press Super, open **Install Buba OS**. It lists the partitions, accepts only an empty one, asks for a
-   user name and password, and formats that partition after you type `ERASE`.
-4. In Windows open Grub2Win, add a menu entry that uses your own custom code and paste:
+2. In Windows Disk Management shrink a drive by 30 GB or more (60 GB is comfortable: type 61440), choose "New Simple Volume" on the
+   free space, "Do not assign a drive letter" and "Do not format this volume". If Windows wants to convert the disk to a dynamic
+   disk, say No and stop: that disk cannot be used this way.
+3. Start the live system, press Super, open **Install Buba OS**. It lists every partition with its disk, size and place, and accepts
+   only one without data. Compare with Disk Management, type its name, choose a user name and password, and type `ERASE`.
+   It formats that one partition. A hard disk can need half an hour or more.
+4. In Windows add a second Grub2Win entry with custom code, the same way as above:
 
    ```
    insmod part_gpt
@@ -81,7 +94,7 @@ The installer never writes the partition table, the EFI partition or a partition
 
 **Change or update the system.** The source is in `/etc/nixos`. Edit `nixos/common.nix` and run
 `sudo nixos-rebuild switch --flake /etc/nixos#buba`. The boot menu keeps the older versions, so a bad change can be undone by
-choosing the previous one.
+choosing the previous one. For NVIDIA's own driver see `nixos/nvidia.nix`; it is off, and Linux uses its built-in driver.
 
 ## Desktop only
 
@@ -137,7 +150,8 @@ The shell restarts by itself after a crash. After three crashes in a minute it s
 ## Settings
 
 `~/.config/buba/config.json`: name, terminal, browser, keyboard layout, screen scale, clock format, battery limits.
-Name, clock and battery limits apply at once. Terminal, keyboard and scale need `hyprctl reload`.
+Name, clock and battery limits apply at once. Terminal, keyboard and scale need `hyprctl reload`. `"scale"` is `"auto"` or a number
+such as `1.25`.
 Your own Hyprland lines go in `~/.config/buba/user.lua`.
 
 ## Layout

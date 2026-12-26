@@ -1,9 +1,10 @@
-# Runs in the initrd (the small system that starts the real one) when GRUB passes findiso=/path/file.iso.
+# Runs in the initrd (the small system that starts the real one) when GRUB passes findiso=/path/file.iso,
+# or iso-scan/filename=/path/file.iso, which is what the ISO import of Grub2Win writes.
 # Looks for that file on every partition and attaches it. A partition is only ever opened through a
 # read-only loop device: the kernel refuses every write there, whatever the filesystem driver tries.
 iso=
 for word in $(</proc/cmdline); do
-    case $word in findiso=*) iso=${word#findiso=} ;; esac
+    case $word in findiso=* | iso-scan/filename=*) iso=${word#*=} ;; esac
 done
 host=/run/buba-iso
 mkdir -p "$host"
@@ -29,6 +30,11 @@ try() {   # try <partition>: true if it holds the image
             echo "KERNEL==\"${dev##*/}|${loop##*/}\", ENV{UDISKS_IGNORE}=\"1\"" >/run/udev/rules.d/99-buba-iso.rules
             losetup --find --read-only "$host$iso"
             echo "Buba OS image found on $dev"
+            # udev may still be busy with older events of the loop devices used above, and each of them can make
+            # the image disappear for a moment. The start would then go on without it, so wait until that is over.
+            for _ in $(seq 12); do
+                udevadm settle --timeout=10 && [ -e /dev/disk/by-label/BUBA_OS ] && break
+            done
             return 0
         fi
         umount "$host"

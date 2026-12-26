@@ -5,4 +5,5 @@ cd "$(dirname "$0")/.."
 node tests/logic.js
 if command -v shellcheck >/dev/null; then shellcheck bin/* install.sh uninstall.sh login/*.sh tests/run.sh; echo "shell scripts ok"; fi
 for lua in luac luac5.4 luac5.5; do if command -v $lua >/dev/null; then $lua -p hypr/buba.lua; echo "lua syntax ok"; break; fi; done
+tests/installer.sh
 tests/restore.sh

@@ -41,7 +41,11 @@ in {
       splashImage = lightPicture;
       efiSplashImage = lightPicture;
     };
-    isoImage.contents = [ { source = loopbackCfg; target = "/boot/grub/loopback.cfg"; } ];
+    isoImage.contents = [
+      { source = loopbackCfg; target = "/boot/grub/loopback.cfg"; }
+      # The ISO import of Grub2Win looks for a kernel with this name. NixOS calls it bzImage.
+      { source = "${config.boot.kernelPackages.kernel}/${config.system.boot.loader.kernelFile}"; target = "/boot/vmlinuz"; }
+    ];
 
     # A second line in the start menu, for laptops where the NVIDIA chip leaves the screen black.
     # The next step is in the same menu: Options, "No modesetting", which uses no graphics driver at all.
@@ -59,7 +63,7 @@ in {
       wantedBy = [ "initrd.target" ];
       after = [ "systemd-udevd.service" "systemd-modules-load.service" ];
       before = [ "sysroot-iso.mount" ];
-      unitConfig = { DefaultDependencies = false; ConditionKernelCommandLine = "findiso"; };
+      unitConfig = { DefaultDependencies = false; ConditionKernelCommandLine = [ "|findiso" "|iso-scan/filename" ]; };   # | means: one is enough
       serviceConfig = { Type = "oneshot"; RemainAfterExit = true; TimeoutStartSec = "infinity"; };
       script = builtins.readFile ./find-iso.sh;
     };
