@@ -33,7 +33,14 @@ in {
   security.rtkit.enable = true;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
-  services.udisks2.enable = true;
+  services.udisks2 = {
+    enable = true;
+    # Windows drives open read-only in the file manager. Writing to them while Windows sleeps can damage them.
+    settings."mount_options.conf".defaults = {
+      "ntfs:ntfs3_defaults" = "uid=$UID,gid=$GID,ro";
+      "ntfs:ntfs_defaults" = "uid=$UID,gid=$GID,ro";
+    };
+  };
   services.gvfs.enable = true;
   services.fwupd.enable = false;   # firmware updates write to the EFI partition
 

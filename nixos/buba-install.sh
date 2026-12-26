@@ -14,6 +14,8 @@ reason_against() {
     label=$(blkid -p -s LABEL -o value "$dev" 2>/dev/null || true)
     type=$(blkid -p -s TYPE -o value "$dev" 2>/dev/null || true)
     if [ -n "$(lsblk -no MOUNTPOINTS "$dev" | tr -d '[:space:]')" ]; then echo "in use"; return; fi
+    # started from an ISO file on this partition: it is open through a loop device, not a normal mount
+    if [ -n "$(losetup -nO NAME -j "$dev")" ]; then echo "holds the running Buba OS image"; return; fi
     case $ptype in
         c12a7328-f81f-11d2-ba4b-00a0c93ec93b) echo "EFI partition"; return ;;
         e3c9e316-0b5c-4db8-817d-f92df00215ae) echo "Windows reserved"; return ;;
@@ -102,9 +104,11 @@ cat <<'T'
   Done. One step is left, and it is yours: add Buba OS to the Grub2Win menu.
 
   1. Start Windows and open Grub2Win.
-  2. Manage Boot Menu, Add A New Entry, type "Create user section" (custom code).
+  2. Open Manage Boot Menu and add an entry that uses your own custom code.
   3. Paste these lines and save:
 
+       insmod part_gpt
+       insmod ext2
        search --no-floppy --set=root --label BUBA_ROOT
        configfile /boot/grub/grub.cfg
 
