@@ -19,7 +19,7 @@ local function setting(json, key, default)
     if text and text ~= "" then return text end
     local flag = json:match('"' .. key .. '"%s*:%s*(%a+)')
     if flag == "true" or flag == "false" then return flag == "true" end
-    return default
+    return tonumber(json:match('"' .. key .. '"%s*:%s*([%d.]+)')) or default
 end
 
 local config = read(config_dir .. "/config.json")
@@ -33,7 +33,33 @@ local files = setting(config, "files", "nautilus")
 local browser = setting(config, "browser", "xdg-open https://")
 
 ------------------------------------------------------------------ screen, input
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = setting(config, "scale", "auto") })
+local scale = setting(config, "scale", "auto")
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = scale })
+
+-- Hyprland's "auto" gives 1.5 above 140 dots per inch, so a 15.6" 1920x1080 laptop would only have room for
+-- 1280x720. For the built-in panel we pick 2, 1.6 or 1.25 from its EDID (the data sheet a panel carries),
+-- and only if 1400 points of width stay. 1920x1080 at 15.6" becomes 1.25, the same as on Windows.
+local function panel_scale(edid)
+    if #edid < 128 then return nil end
+    local function b(i) return edid:byte(i + 1) end
+    local w, h = b(56) + (b(58) >> 4) * 256, b(59) + (b(61) >> 4) * 256
+    local mm = b(66) + (b(68) >> 4) * 256
+    if mm == 0 then mm = b(21) * 10 end
+    if w == 0 or mm == 0 then return nil end
+    for _, s in ipairs({ { 2, 1, 230 }, { 8, 5, 180 }, { 5, 4, 130 } }) do
+        local up, down, ppi = s[1], s[2], s[3]
+        if w / mm * 25.4 >= ppi and w * down / up >= 1400 and w * down % up == 0 and h * down % up == 0 then return up / down end
+    end
+    return 1
+end
+if scale == "auto" then
+    for card = 0, 4 do
+        for _, name in ipairs({ "eDP-1", "eDP-2", "LVDS-1", "DSI-1" }) do
+            local s = panel_scale(read("/sys/class/drm/card" .. card .. "-" .. name .. "/edid"))
+            if s then hl.monitor({ output = name, mode = "preferred", position = "auto", scale = s }) end
+        end
+    end
+end
 
 hl.config({
     input = {
