@@ -15,6 +15,9 @@ built; then a new image has to be built and tested first. It makes
 
 A version with a dash, such as `1.0-beta`, is marked as a pre-release. Running it again for the same version replaces the files.
 
+If it fails and the script was changed after that, start a new run with **Run workflow**. **Re-run jobs** on the page of the failed
+run repeats the old copy of the script, so it fails in the same way again.
+
 While the repository is private, only people with access to it see the release and the package. A package has its own switch:
 on its page choose Package settings, Change visibility.
 
