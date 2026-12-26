@@ -17,5 +17,7 @@ Singleton {
         panel = name;
     }
     function close() { panel = ""; }
+    // Unplugged while its panel was open: close it, or it would open by itself when the screen comes back.
+    Connections { target: Quickshell; function onScreensChanged() { if (!Quickshell.screens.some(s => s.name === root.screen)) root.close(); } }
     function isOpen(name, s) { return panel === name && screen === s; }
 }
