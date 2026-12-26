@@ -30,7 +30,7 @@ Buba OS is a Linux system that starts from a USB stick or an ISO file and can be
 
 **Source and licences**
 
-- Buba OS code: MIT, LINK TO THE REPOSITORY AND TAG
+- Buba OS code: MIT, https://github.com/babumanikanda/Buba-OS, TAG OF THIS RELEASE
 - Everything else keeps its own licence. The exact nixpkgs snapshot is in `flake.lock`, which records the source of every
   package. If you need the source of a GPL program from this ISO and cannot get it that way, open an issue and we will provide it.
 - Based on NixOS. Not made or endorsed by the NixOS project.

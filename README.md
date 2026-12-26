@@ -88,7 +88,7 @@ choosing the previous one.
 Needs Hyprland 0.55 or later and Quickshell 0.3 or later.
 
 ```sh
-git clone <this repository> ~/Projects/buba
+git clone https://github.com/babumanikanda/Buba-OS ~/Projects/buba
 cd ~/Projects/buba
 bin/buba doctor     # report hardware and versions, changes nothing
 ./install.sh        # shows every sudo command with its reason and asks first
