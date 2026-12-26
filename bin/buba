@@ -74,6 +74,7 @@ cmd_session() {
     have Hyprland || die "Hyprland is not installed"
     if [ "${1:-}" = --safe ]; then echo 1 >"$SAFE"; else : >"$SAFE"; fi
     mkdir -p "$STATE" "$DATA" "$CONFIG"
+    [ -e "$CONFIG/config.json" ] || install -m644 "$ROOT/config/config.json" "$CONFIG/config.json"
     save_look
     export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
     export QT_QPA_PLATFORMTHEME=${QT_QPA_PLATFORMTHEME:-xdgdesktopportal} XCURSOR_SIZE=${XCURSOR_SIZE:-24}
