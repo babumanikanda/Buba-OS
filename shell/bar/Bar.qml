@@ -108,7 +108,7 @@ PanelWindow {
                         readonly property real v: Stats[modelData.key]
                         height: stats.height; spacing: 6
                         Icon { name: modelData.icon; size: 15; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
-                        Txt { width: 32; height: parent.height; text: Math.round(parent.v * 100) + "%"; strong: true; font.pixelSize: Theme.small
+                        Txt { width: 36; height: parent.height; text: Math.round(parent.v * 100) + "%"; strong: true; font.pixelSize: Theme.small
                               color: parent.v > .9 ? Theme.bad : Theme.text }
                     }
                 }
