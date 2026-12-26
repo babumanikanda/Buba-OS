@@ -30,7 +30,7 @@ local motion = safe and "reduced" or setting(state, "motion", "full")
 
 local terminal = setting(config, "terminal", "foot")
 local files = setting(config, "files", "nautilus")
-local browser = setting(config, "browser", "xdg-open https://")
+local browser = setting(config, "browser", "buba browser")
 
 ------------------------------------------------------------------ screen, input
 local scale = setting(config, "scale", "auto")

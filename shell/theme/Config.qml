@@ -13,6 +13,9 @@ Singleton {
     readonly property bool safe: Quickshell.env("BUBA_SAFE") === "1"
     readonly property string shellDir: Quickshell.shellDir
 
+    // A bare name is one of our own pictures. Their folder moves with every update, so the full path is never saved.
+    function picture(v) { return !v || v.includes("/") ? v : shellDir + "/../wallpapers/" + v + ".png"; }
+
     property alias name: data.name
     property alias terminal: data.terminal
     property alias wallpaper: data.wallpaper

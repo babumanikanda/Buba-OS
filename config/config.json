@@ -1,7 +1,7 @@
 {
   "name": "Buba OS",
   "terminal": "foot",
-  "browser": "xdg-open https://",
+  "browser": "buba browser",
   "files": "nautilus",
   "keyboard": "us",
   "scale": "auto",

@@ -27,10 +27,11 @@ json() {
     printf '%s' "${v:-$3}"
 }
 name() { json "$CONFIG/config.json" name "Buba OS"; }
+picture() { case $1 in "" | */*) printf %s "$1" ;; *) printf %s "$ROOT/wallpapers/$1.png" ;; esac; }   # a bare name is one of ours
 wallpaper() {
     local w
-    w=$(json "$STATE/state.json" wallpaper "")
-    [ -f "$w" ] || w=$(json "$CONFIG/config.json" wallpaper "")
+    w=$(picture "$(json "$STATE/state.json" wallpaper "")")
+    [ -f "$w" ] || w=$(picture "$(json "$CONFIG/config.json" wallpaper "")")
     [ -f "$w" ] || w=$ROOT/wallpapers/dusk.png
     printf '%s' "$w"
 }
@@ -285,6 +286,10 @@ case "${1:-help}" in
     sync) cmd_sync ;;
     lock) cmd_lock ;;
     idle-suspend) cmd_idle_suspend ;;
+    browser)   # by name, so that it opens its own start page
+        f=$(xdg-settings get default-web-browser 2>/dev/null); f=${f%.desktop}
+        for f in "$f" firefox; do have "$f" && exec "$f"; done
+        exec xdg-open https:// ;;
     shot) cmd_shot "${2:-area}" ;;
     name) name; echo ;;
     wallpaper-path) wallpaper; echo ;;

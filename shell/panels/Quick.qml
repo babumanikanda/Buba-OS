@@ -201,10 +201,10 @@ Item {
                     Pressable {
                         id: wall
                         required property string modelData
-                        readonly property string file: Config.shellDir + "/../wallpapers/" + modelData + ".png"
+                        readonly property string file: Config.picture(modelData)
                         readonly property bool current: Theme.wallpaper === file
                         width: 110; height: 66; label: modelData + " wallpaper"
-                        onClicked: Prefs.wallpaper = file
+                        onClicked: Prefs.wallpaper = modelData
                         Image { anchors { fill: parent; margins: 3 } source: "file://" + wall.file; sourceSize: Qt.size(220, 124); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                         Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border { width: wall.current ? 3 : 0; color: Theme.accent } }
                     }

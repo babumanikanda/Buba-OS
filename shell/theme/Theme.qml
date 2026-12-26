@@ -12,7 +12,7 @@ Singleton {
     readonly property bool solid: Config.safe || Prefs.blur === "off"
 
     // --- hue from the wallpaper
-    readonly property string wallpaper: Prefs.wallpaper || Config.wallpaper || Config.shellDir + "/../wallpapers/dusk.png"
+    readonly property string wallpaper: Config.picture(Prefs.wallpaper || Config.wallpaper || "dusk")
     readonly property var swatches: quantizer.colors.map(c => ({ h: c.hslHue, s: c.hslSaturation, l: c.hslLightness }))
     readonly property real hue: { const h = C.dominantHue(swatches); return h < 0 ? 0.70 : h; }
     readonly property bool brightWallpaper: swatches.length > 0 && swatches.reduce((a, c) => a + c.l, 0) / swatches.length > 0.6
