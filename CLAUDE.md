@@ -37,7 +37,9 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 ## Release
 
 - `docs/RELEASE.md` has the steps. `.github/workflows/release.yml` publishes a tested Build ISO run and never builds, so the released
-  image is the one that was tested. The tag points at the commit that image was built from.
+  image is the one that was tested. The tag goes on the newest commit, after a check that the files of the system are the same:
+  GitHub refuses a workflow that tags a commit with other workflow files than the default branch.
+- A Claude cloud session may not make releases. The user starts the Release workflow on the Actions page.
 - GitHub release files must be smaller than 2 GB, so the ISO is split there. The package on ghcr.io holds it whole.
 
 ## Testing
