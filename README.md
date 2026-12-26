@@ -39,6 +39,7 @@ read-only layer, so it cannot write to it.
 
    ```
    insmod part_gpt
+   insmod part_msdos
    insmod ntfs
    insmod fat
    insmod exfat
@@ -69,6 +70,7 @@ Secure Boot must be off here too. Leave the ISO file where it is until you have 
 
    ```
    insmod part_gpt
+   insmod part_msdos
    insmod ext2
    search --no-floppy --set=root --label BUBA_ROOT
    configfile /boot/grub/grub.cfg

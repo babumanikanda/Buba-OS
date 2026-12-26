@@ -108,6 +108,7 @@ cat <<'T'
   3. Paste these lines and save:
 
        insmod part_gpt
+       insmod part_msdos
        insmod ext2
        search --no-floppy --set=root --label BUBA_ROOT
        configfile /boot/grub/grub.cfg
