@@ -27,26 +27,27 @@ sha256sum -c SHA256SUMS
 sum=$(cut -c1-64 SHA256SUMS)
 echo "Built from $commit"
 
-# Does the tag exist already, and on the same source?
-flags=()
-if at=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null); then
-    [ "$at" = "$commit" ] || { echo "$tag belongs to $at, not to the source of this ISO."; exit 1; }
-    flags+=(--verify-tag)
-else
-    flags+=(--target "$commit")
-fi
-[[ $version != *-* ]] || flags+=(--prerelease)
+# GitHub lets a workflow make a tag only on a commit whose workflow files are those of the default branch. So the tag
+# goes on the commit that is checked out here, and that must hold the same system as the image: only texts and tools may differ.
+here=$(git -C "$source" rev-parse HEAD)
+git -C "$source" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$source" fetch -q --depth 1 origin "$commit"
+changed=$(git -C "$source" diff --name-only "$commit" "$here" -- flake.nix flake.lock nixos shell bin hypr config login session systemd wallpapers)
+[ -z "$changed" ] || { echo "Changed since this image was built. Build and test a new one first:"; echo "$changed"; exit 1; }
 
 echo "== Package $package"
-oras push ${REGISTRY:+--plain-http} "$package:$version,latest" --artifact-type application/vnd.buba-os.iso \
-    --annotation "org.opencontainers.image.title=Buba OS $version" \
-    --annotation "org.opencontainers.image.description=Buba OS $version, a bootable Linux system with a glass desktop. Get the ISO file with: oras pull $package:$version" \
-    --annotation "org.opencontainers.image.version=$version" \
-    --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-    --annotation "org.opencontainers.image.revision=$commit" \
-    "$iso:application/vnd.efi.iso" SHA256SUMS:text/plain
-stored=$(oras manifest fetch ${REGISTRY:+--plain-http} "$package:$version" | jq -r '.layers[0].digest')
-[ "$stored" = "sha256:$sum" ] || { echo "The package holds something else: $stored"; exit 1; }
+stored() { oras manifest fetch ${REGISTRY:+--plain-http} "$package:$version" 2>/dev/null | jq -r '.layers[0].digest'; }
+if [ "$(stored || true)" = "sha256:$sum" ]; then
+    echo "It holds this ISO already."
+else
+    oras push ${REGISTRY:+--plain-http} "$package:$version,latest" --artifact-type application/vnd.buba-os.iso \
+        --annotation "org.opencontainers.image.title=Buba OS $version" \
+        --annotation "org.opencontainers.image.description=Buba OS $version, a bootable Linux system with a glass desktop. Get the ISO file with: oras pull $package:$version" \
+        --annotation "org.opencontainers.image.version=$version" \
+        --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+        --annotation "org.opencontainers.image.revision=$commit" \
+        "$iso:application/vnd.efi.iso" SHA256SUMS:text/plain
+    [ "$(stored)" = "sha256:$sum" ] || { echo "The package holds something else: $(stored)"; exit 1; }
+fi
 
 echo "== Release $tag"
 split -b 1900M -a 3 --numeric-suffixes=1 "$iso" "$iso."
@@ -59,7 +60,9 @@ if gh release view "$tag" >/dev/null 2>&1; then
     gh release edit "$tag" --notes-file notes.md
     gh release upload "$tag" "${files[@]}" --clobber
 else
-    gh release create "$tag" "${flags[@]}" --title "Buba OS ${version/-/ }" --notes-file notes.md "${files[@]}"
+    kind=()
+    [[ $version != *-* ]] || kind=(--prerelease)
+    gh release create "$tag" --target "$here" "${kind[@]}" --title "Buba OS ${version/-/ }" --notes-file notes.md "${files[@]}"
 fi
 
 echo "== Download it again and compare"

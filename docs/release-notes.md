@@ -41,6 +41,6 @@ In virtual machines: starting the ISO file through the boot menu of Grub2Win 3.0
 
 ## Source and licences
 
-- Buba OS code: MIT. This ISO was built from commit @COMMIT@.
+- Buba OS code: MIT. This ISO was built from commit @COMMIT@. The commit of the release tag holds the same system; only texts and tools differ.
 - Everything else keeps its own licence. The exact nixpkgs snapshot is in `flake.lock`, which records the source of every package. If you need the source of a GPL program from this ISO and cannot get it that way, open an issue and we will provide it.
 - Based on NixOS. Not made or endorsed by the NixOS project.

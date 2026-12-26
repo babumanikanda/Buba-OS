@@ -8,10 +8,12 @@ on:
     inputs:
       version:
         description: "Version, for example 1.0-beta"
+        default: "1.0-beta"
         required: true
         type: string
       run:
         description: "Number of the tested Build ISO run"
+        default: "51938305992"
         required: true
         type: string
 
