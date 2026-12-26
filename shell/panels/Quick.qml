@@ -133,13 +133,16 @@ Item {
         id: blueC
         Column {
             spacing: 8
-            Component.onCompleted: Blue.scan(true)
+            readonly property bool powered: Blue.on
+            onPoweredChanged: Blue.scan(true)     // also when it is switched on from this page
+            Component.onCompleted: { Blue.error = ""; Blue.scan(true); }
             Component.onDestruction: Blue.scan(false)
             Item {
                 width: 348; height: 34
                 Head { title: "Bluetooth" }
                 Btn { anchors.right: parent.right; visible: !!Blue.adapter; text: Blue.on ? "On" : "Off"; on: Blue.on; onClicked: Blue.toggle() }
             }
+            Txt { visible: Blue.error; width: 348; text: Blue.error; color: Theme.bad; font.pixelSize: Theme.small; wrapMode: Text.Wrap }
             Txt { visible: Blue.devices.length === 0; width: 348; height: 60; horizontalAlignment: Text.AlignHCenter; color: Theme.dim; text: !Blue.adapter ? "No Bluetooth adapter found" : Blue.on ? "Looking for devices" : "Bluetooth is off" }
             ListView {
                 width: 348; height: Math.min(300, contentHeight); clip: true
@@ -148,7 +151,7 @@ Item {
                     id: dev
                     required property var modelData
                     width: 348; height: 44; label: modelData.name
-                    onClicked: modelData.connected ? modelData.disconnect() : modelData.paired ? modelData.connect() : modelData.pair()
+                    onClicked: Blue.choose(modelData)
                     Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: dev.modelData.connected ? "bluetooth-connected" : "bluetooth"; color: dev.modelData.connected ? Theme.accent : Theme.text }
                     Txt { x: 40; width: 190; height: 44; text: dev.modelData.name; strong: dev.modelData.connected }
                     Txt { anchors { right: parent.right; rightMargin: 10 } height: 44; color: Theme.dim; font.pixelSize: Theme.small
