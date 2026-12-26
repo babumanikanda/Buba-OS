@@ -5,11 +5,48 @@ a lock screen and matching login and boot looks. It runs on top of your normal d
 [Hyprland](https://hypr.land) (the program that draws and arranges windows) and
 [Quickshell](https://quickshell.org) (the program that draws the bar and panels, written in QML).
 
-It is not a distro, a kernel or a compositor. Your present desktop stays installed and stays the default.
+There are two ways to use it:
+
+| | What you get |
+|---|---|
+| **Bootable system** (ISO) | A complete operating system: boot it from USB, and install it if you like it. Kernel, drivers and packages come from [NixOS](https://nixos.org). |
+| **Desktop only** (`install.sh`) | Adds the desktop to a Linux you already have. Your present desktop stays the default. |
 
 ![Home panel, captured from Hyprland in a test VM](docs/home-panel.png)
 
-## Install
+## Bootable system
+
+**Get the ISO.** On GitHub open Actions, "Build ISO", the newest green run, and download `buba-os-iso` under Artifacts. Unzip it.
+Or build it on a Linux with Nix: `nix build .#iso`.
+
+**Make the USB stick.** Write the `.iso` to an 8 GB or larger stick with Rufus (choose "DD image" when it asks) or balenaEtcher.
+This erases the stick.
+
+**Boot it.** Restart, open the boot menu (often F12, F9 or Esc) and choose the stick. Secure Boot must be off, because the
+image is not signed. If BitLocker is on in Windows, save its recovery key before you change that setting.
+The live system starts by itself and changes nothing on the computer.
+
+**Install it next to Windows** (optional):
+
+1. Back up your files.
+2. In Windows Disk Management shrink a drive by 30 GB or more, choose "New Simple Volume" on the free space and select
+   "Do not format this volume".
+3. Boot the stick, press Super, open **Install Buba OS**. It lists the partitions, accepts only an empty one, asks for a
+   user name and password, and formats that partition after you type `ERASE`.
+4. In Windows open Grub2Win, add an entry with your own code ("Create user section") and paste:
+
+   ```
+   search --no-floppy --set=root --label BUBA_ROOT
+   configfile /boot/grub/grub.cfg
+   ```
+
+The installer never writes the partition table, the EFI partition or a partition that holds data.
+
+**Change or update the system.** The source is in `/etc/nixos`. Edit `nixos/common.nix` and run
+`sudo nixos-rebuild switch --flake /etc/nixos#buba`. The boot menu keeps the older versions, so a bad change can be undone by
+choosing the previous one.
+
+## Desktop only
 
 Needs Hyprland 0.55 or later and Quickshell 0.3 or later.
 
@@ -76,6 +113,7 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 | `bin/buba` | start, stop, safe mode, restore, doctor |
 | `systemd/`, `session/` | user services and the login screen entry |
 | `login/` | SDDM theme and boot splash |
+| `flake.nix`, `nixos/` | the bootable system and its disk installer |
 | `tests/run.sh` | checks that need no desktop |
 | `tools/` | scripts that made the wallpapers and the icon file |
 

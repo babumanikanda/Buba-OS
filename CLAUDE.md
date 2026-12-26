@@ -25,6 +25,9 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 - QML property names must not start with `on` plus a capital: `onAccent` is read as a signal handler. A singleton must not be called `State`.
 - State the shell changes: `~/.local/state/buba/state.json`. User config: `~/.config/buba/config.json`. `bin/buba` and `buba.lua` read both with simple patterns, so keep them flat.
 
+- The user later asked for a full bootable OS, which replaces the "do not write a distro" line of the brief. It is NixOS with our desktop, built by `flake.nix`.
+- `buba-install` formats one empty partition and nothing else. The system writes `/boot/grub/grub.cfg` on its own partition and installs no bootloader; Grub2Win opens that file. Keep `boot.loader.grub.device = "nodev"`.
+
 ## Testing
 
 - `tests/run.sh` needs no desktop.
