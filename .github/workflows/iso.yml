@@ -4,7 +4,7 @@ name: Build ISO
 on:
   workflow_dispatch:
   push:
-    paths: [flake.nix, flake.lock, "nixos/**", .github/workflows/iso.yml]
+    paths: [flake.nix, flake.lock, "nixos/**", "shell/**", "bin/**", "hypr/**", "config/**", "login/**", "session/**", "systemd/**", "wallpapers/**", .github/workflows/iso.yml]
 
 permissions:
   contents: read
