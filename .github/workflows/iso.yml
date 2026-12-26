@@ -1,0 +1,43 @@
+name: Build ISO
+
+# Builds the bootable Buba OS image. Download it from the run's page, under Artifacts.
+on:
+  workflow_dispatch:
+  push:
+    paths: [flake.nix, flake.lock, "nixos/**", .github/workflows/iso.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Nix from Ubuntu's own packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq nix-bin
+          sudo usermod -aG nix-users "$USER"
+          echo "experimental-features = nix-command flakes" | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+      - name: Checks that need no desktop
+        run: tests/run.sh
+      - name: Build the image
+        run: |
+          sudo nix build .#iso -L -o result
+          mkdir out
+          cp -L result/iso/*.iso out/
+          (cd out && sha256sum ./*.iso | tee SHA256SUMS && ls -lh)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buba-os-iso
+          path: out/
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
