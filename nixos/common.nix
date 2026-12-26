@@ -26,6 +26,11 @@ in {
   boot.consoleLogLevel = 3;
   zramSwap.enable = true;
 
+  # --- slow hard disks: let the desktop read while something else writes, and compress unused memory
+  # instead of dropping program files that would have to be read from the disk again
+  hardware.block.defaultSchedulerRotational = "bfq";
+  boot.kernel.sysctl = { "vm.swappiness" = 150; "vm.page-cluster" = 0; };
+
   # --- hardware
   hardware.enableRedistributableFirmware = true;
   hardware.cpu.intel.updateMicrocode = true;   # bug fixes for the processor, loaded first; the other maker's file is ignored
