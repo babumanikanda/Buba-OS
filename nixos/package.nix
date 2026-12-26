@@ -32,5 +32,5 @@ stdenvNoCC.mkDerivation {
     sed -i "s|/usr/share|$out/share|" $out/share/plymouth/themes/buba/buba.plymouth
   '';
   passthru.providedSessions = [ "buba" ];
-  meta = { description = "Glass desktop shell on Hyprland and Quickshell"; mainProgram = "buba"; platforms = lib.platforms.linux; };
+  meta = { description = "Glass desktop shell on Hyprland and Quickshell"; mainProgram = "buba"; license = lib.licenses.mit; platforms = lib.platforms.linux; };
 }

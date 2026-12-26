@@ -158,3 +158,12 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 
 Icons: [Lucide](https://lucide.dev), ISC licence, see `shell/assets/icons/LICENSE`. The glass idea was inspired by the
 Smooth shell for Windows; no code or artwork of it is used. Wallpapers are drawn by `tools/make_wallpapers.py`.
+
+## License
+
+The code in this repository is under the [MIT License](LICENSE), copyright 2026 Babumanikanda. The Lucide icons keep
+their ISC licence.
+
+The ISO also contains many programs by other people, such as the Linux kernel, systemd, Hyprland, Quickshell and Firefox.
+Each keeps its own licence. They come from the nixpkgs snapshot named in `flake.lock`, which records the exact source of
+every package. Buba OS is based on NixOS. It is not made or endorsed by the NixOS project.
