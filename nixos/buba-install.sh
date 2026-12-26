@@ -133,7 +133,7 @@ udevadm settle || true
 mkdir -p "$MNT"
 mount "$target" "$MNT"
 
-echo "Copying about 6 GB. On a hard disk this can take 10 to 40 minutes, and the"
+echo "Copying about 6 GB. On a hard disk this can take half an hour or more, and the"
 echo "number can stand still for minutes. Keep this window open and the charger connected."
 total=$(nix-store -qR "$SYSTEM" | wc -l)
 nixos-install --root "$MNT" --system "$SYSTEM" --no-root-passwd --no-channel-copy 2>&1 |
@@ -147,7 +147,8 @@ nixos-enter --root "$MNT" -- passwd -l root >/dev/null
 
 # The source of the system, so it can be changed and rebuilt later.
 mkdir -p "$MNT/etc/nixos"
-cp -r --no-preserve=mode "$SOURCE/." "$MNT/etc/nixos/"
+cp -r "$SOURCE/." "$MNT/etc/nixos/"          # keeps the executable bits: a rebuild needs them
+chmod -R u+w "$MNT/etc/nixos"
 [ -s "$MNT/boot/grub/grub.cfg" ] || { echo "The boot menu was not written, so Grub2Win could not start the system."; exit 1; }
 echo "Writing the last data to the disk. This can take some minutes."
 sync -f "$MNT"
