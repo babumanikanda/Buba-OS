@@ -71,7 +71,8 @@ read-only layer, so it cannot write to it.
 Secure Boot must be off here too. Leave the ISO file where it is until you have installed or no longer need the live system.
 
 **The screen stays black?** In the live menu choose the line that ends in "without the NVIDIA driver". If that does not help:
-Options, "No modesetting", then the first line. The installed system has both choices in its own menu.
+Options, "No modesetting", then the first line. The installed system has the first choice in its own menu too; there the second one
+is: press `e` on a line, add the word `nomodeset` at the end of the line that starts with `linux`, press Ctrl+X.
 
 ### Install it next to Windows (optional)
 
