@@ -13,6 +13,7 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     mkdir -p $out/share/wayland-sessions $out/share/sddm/themes/buba $out/share/plymouth/themes/buba $out/lib/systemd/user
     cp -r bin hypr shell config wallpapers $out/
+    chmod +x $out/bin/*   # a copy of the source may have lost this, and then no session starts
 
     substituteInPlace $out/bin/buba \
       --replace-fail 'set -u' 'set -u
