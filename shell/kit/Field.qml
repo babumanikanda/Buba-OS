@@ -9,6 +9,9 @@ Rectangle {
     property string icon
     property bool secret: false
     signal accepted()
+    // TextInput passes Enter on after accepted(). Stop it here, or it also presses the row that the field sits in.
+    Keys.onReturnPressed: {}
+    Keys.onEnterPressed: {}
     implicitHeight: 38
     radius: Theme.rButton
     color: Theme.track
