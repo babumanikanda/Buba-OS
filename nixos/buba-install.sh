@@ -83,7 +83,7 @@ trap finish EXIT
 echo "Copying the system. This takes a few minutes."
 total=$(nix-store -qR "$SYSTEM" | wc -l)
 nixos-install --root "$MNT" --system "$SYSTEM" --no-root-passwd --no-channel-copy 2>&1 |
-    awk -v t="$total" '/^copying path/ { n++; if (n % 20 == 0) { printf "\r  %d%%", 100 * n / t; fflush() } next } /^(these|  \/nix\/store)/ { next } { print }'
+    awk -v t="$total" '/^copying path/ { n++; if (n % 20 == 0) { printf "\r  %d%%", 100 * n / t; fflush() } next } /^(these|  \/nix\/store|warning: unable to download)/ { next } { print }'
 echo
 
 echo "Creating the account"

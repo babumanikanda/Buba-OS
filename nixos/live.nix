@@ -9,6 +9,10 @@ let
       SOURCE=${../.}
     '' + builtins.readFile ./buba-install.sh;
   };
+  # NixOS writes this menu in black letters, so it gets the light wallpaper.
+  lightPicture = pkgs.runCommand "buba-menu-light.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+    magick ${../wallpapers/dawn.png} -resize 1920x1080! -fill white -colorize 25% -strip PNG24:$out
+  '';
   menuEntry = pkgs.makeDesktopItem {
     name = "buba-install"; desktopName = "Install Buba OS"; icon = "system-software-install";
     exec = "foot --hold --title=\"Install Buba OS\" sudo buba-install"; categories = [ "System" ];
@@ -26,8 +30,8 @@ in {
       storeContents = [ config.buba.installedSystem ];
       appendToMenuLabel = " live";
       grubTheme = null;
-      splashImage = config.buba.menuPicture;
-      efiSplashImage = config.buba.menuPicture;
+      splashImage = lightPicture;
+      efiSplashImage = lightPicture;
     };
     image.baseName = lib.mkForce "buba-os-x86_64";
 
