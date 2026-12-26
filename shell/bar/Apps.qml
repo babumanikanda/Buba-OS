@@ -35,7 +35,7 @@ Row {
                 windows[(i + 1) % windows.length].activate();
             }
             area.acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            area.onPressed: e => { if (e.button === Qt.MiddleButton) windows.find(w => w.activated)?.close() ?? windows[0].close(); }
+            onMiddleClicked: (windows.find(w => w.activated) ?? windows[0]).close()
             Image { visible: app.file; anchors.centerIn: parent; width: 22; height: 22; sourceSize: Qt.size(44, 44); source: app.file }
             Icon { visible: !app.file; anchors.centerIn: parent; name: "app-window" }
             Rectangle {

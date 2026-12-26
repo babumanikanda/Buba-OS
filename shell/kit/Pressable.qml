@@ -11,6 +11,7 @@ Rectangle {
     readonly property bool hovered: mouse.containsMouse
     signal clicked()
     signal rightClicked()
+    signal middleClicked()     // only when area.acceptedButtons has the middle button
     property string label      // spoken name for screen readers
 
     activeFocusOnTab: enabled
@@ -33,7 +34,7 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: e => e.button === Qt.RightButton ? root.rightClicked() : root.clicked()
+        onClicked: e => e.button === Qt.RightButton ? root.rightClicked() : e.button === Qt.MiddleButton ? root.middleClicked() : root.clicked()
     }
     Rectangle {
         visible: root.ring && root.activeFocus
