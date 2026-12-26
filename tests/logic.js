@@ -1,0 +1,54 @@
+// Runs the QML helper scripts in node by removing the QML-only pragma line.
+const fs = require("fs"), assert = require("assert"), vm = require("vm");
+const load = f => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync("shell/" + f, "utf8").replace(".pragma library", ""), c); return c; };
+
+const color = load("theme/Color.js"), spring = load("theme/Spring.js"), sums = load("services/Sums.js"), search = load("services/Search.js");
+
+// Accent: every hue must carry its text at 4.5:1 in both themes.
+const ink = [0x10 / 255, 0x10 / 255, 0x14 / 255];
+for (let d = 0; d < 360; d++) {
+    const dark = color.contrast(color.hslToRgb(d / 360, .85, .72), ink);
+    const light = color.contrast(color.hslToRgb(d / 360, .70, color.lightAccentL(d / 360)), [1, 1, 1]);
+    assert(dark >= 4.5, `dark accent at ${d}: ${dark}`);
+    assert(light >= 4.5, `light accent at ${d}: ${light}`);
+}
+// Dim text on the glass itself, over the worst backdrop: black, and white for normal and bright wallpapers.
+const over = (fg, a, bg) => fg.map((v, i) => v * a + bg[i] * (1 - a));
+const dim = (l, s, tintA, back, white, alpha) => {
+    let worst = 99;
+    for (let d = 0; d < 360; d++) {
+        const bg = over(color.hslToRgb(d / 360, s, l), tintA, back);
+        worst = Math.min(worst, color.contrast(over(white ? [1, 1, 1] : [0, 0, 0], alpha, bg), bg));
+    }
+    return worst;
+};
+assert(dim(.075, .16, .70, [0, 0, 0], true, .66) >= 4.5);
+assert(dim(.075, .16, .80, [1, 1, 1], true, .66) >= 4.5, "dark dim on white wallpaper");
+assert(dim(.97, .30, .81, [1, 1, 1], false, .62) >= 4.5);
+const lightOnBlack = dim(.97, .30, .81, [0, 0, 0], false, .62);
+console.log("light theme, dim text over pure black:", lightOnBlack.toFixed(2));
+
+assert.strictEqual(color.dominantHue([{ h: -1, s: 0, l: .5 }, { h: .3, s: .02, l: .5 }]), -1);
+assert(Math.abs(color.dominantHue([{ h: .99, s: .9, l: .5 }, { h: .0, s: 0, l: .2 }, { h: .5, s: .2, l: .5 }]) - .99) < .001);
+
+// Springs: arrive, opening overshoots a little, closing never does, interruption keeps velocity.
+const run = (from, to, kind, calm, v = 0) => {
+    let s = { value: from, velocity: v }, max = -1e9, min = 1e9;
+    for (let i = 0; i < 90; i++) { s = spring.step(s.value, s.velocity, to, kind, calm, 1 / 60); max = Math.max(max, s.value); min = Math.min(min, s.value); }
+    return { end: s.value, max, min };
+};
+const open = run(0, 100, "panel", false);
+assert(Math.abs(open.end - 100) < .1 && open.max > 101 && open.max < 104, JSON.stringify(open));
+assert(run(100, 0, "retreat", false).min > -.05);
+assert(run(0, 100, "panel", true).max < 100.05);
+const a = spring.step(50, 300, 0, "retreat", false, 1 / 240);
+assert(a.value > 50, "an interrupted spring first keeps going");
+
+for (const [q, r] of [["12*3.5", "42"], ["2^10/4", "256"], ["(1+2)*3", "9"], ["-2^2", "-4"], ["2^-1", "0.5"], ["0.1+0.2", "0.3"], ["sqrt(16)+1", "5"], ["7%4", "3"], ["2*pi", "6.28318530718"], ["1,000*2", "2000"],
+    ["42", null], ["1/0", null], ["2+", null], ["c++", null], ["alert(1)", null], ["foot-client", null]]) assert.strictEqual(sums.evaluate(q), r, q);
+
+const names = ["Firefox", "Files", "Foot", "LibreOffice Calc"];
+const best = q => names.slice().sort((x, y) => search.score(q, y, "") - search.score(q, x, ""))[0];
+assert.strictEqual(best("foot"), "Foot"); assert.strictEqual(best("calc"), "LibreOffice Calc"); assert.strictEqual(best("fire"), "Firefox");
+assert.strictEqual(search.score("zzz", "Files", ""), 0);
+console.log("logic ok");
