@@ -161,6 +161,7 @@ PanelWindow {
         Pill {
             id: pill
             screen: win.name
+            room: root.width - 2 * (Math.max(left.width, right.width) + Theme.gap * 2)
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.gap }
         }
     }

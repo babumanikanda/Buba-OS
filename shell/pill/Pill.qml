@@ -10,6 +10,9 @@ import qs.panels
 Glass {
     id: root
     required property string screen
+    property real room: 360       // free space between the side islands: on a narrow screen a long title must not push them out
+    readonly property real most: Math.max(120, Math.min(360, room))      // widest closed pill
+    readonly property real words: most - 65 - ((now.value ?? -1) >= 0 ? 119 : 0)   // left for text beside icon and bar
     readonly property var panels: ({ home: homeC, launcher: launcherC, clipboard: clipC, power: powerC })
     readonly property string mode: Ui.screen === screen && Ui.panel in panels ? Ui.panel : ""
     readonly property bool open: mode !== ""
@@ -31,7 +34,7 @@ Glass {
     width: w.value
     height: h.value
     radius: Math.min(height / 2, Theme.rMain)
-    Spring { id: w; to: root.open ? (loader.item?.implicitWidth ?? 440) + Theme.pad * 2 : root.toast ? 420 : Math.max(120, Math.min(360, idle.implicitWidth + 40)) }
+    Spring { id: w; to: root.open ? (loader.item?.implicitWidth ?? 440) + Theme.pad * 2 : root.toast ? 420 : Math.max(120, Math.min(root.most, idle.implicitWidth + 40)) }
     Spring { id: h; to: root.open ? (loader.item?.implicitHeight ?? 200) + Theme.pad * 2 : root.toast ? toastRow.implicitHeight + 24 : Theme.pill }
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // clicks on bare glass stay here
@@ -64,8 +67,8 @@ Glass {
             anchors.verticalCenter: parent.verticalCenter
             Rectangle { height: 6; radius: 3; width: Math.max(6, parent.width * Math.min(1, root.now.value ?? 0)); color: Theme.accent }
         }
-        Txt { text: root.now.text; strong: true; width: Math.min(implicitWidth, 200); anchors.verticalCenter: parent.verticalCenter }
-        Txt { visible: !!root.now.sub; text: root.now.sub ?? ""; color: Theme.dim; font.pixelSize: Theme.small; width: Math.min(implicitWidth, 110); anchors.verticalCenter: parent.verticalCenter }
+        Txt { id: words; text: root.now.text; strong: true; width: Math.min(implicitWidth, 200, Math.max(30, root.words)); anchors.verticalCenter: parent.verticalCenter }
+        Txt { visible: !!root.now.sub && width > 30; text: root.now.sub ?? ""; color: Theme.dim; font.pixelSize: Theme.small; width: Math.min(implicitWidth, 110, Math.max(0, root.words - words.width - 9)); anchors.verticalCenter: parent.verticalCenter }
     }
 
     Row {
