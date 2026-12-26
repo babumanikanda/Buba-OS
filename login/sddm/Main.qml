@@ -6,7 +6,7 @@ Rectangle {
     id: root
     width: 1600; height: 900
     color: "#0c0a14"
-    property int session: sessionModel.lastIndex
+    property int session: Math.max(0, sessionModel.lastIndex)
     property int userIndex: Math.max(0, userModel.lastIndex)
     property string message: ""
     readonly property color text: "#f6f6f8"
@@ -80,6 +80,7 @@ Rectangle {
 
     Press {
         anchors { left: parent.left; bottom: parent.bottom; margins: 24 }
+        visible: label !== ""
         label: root.value(sessionModel, root.session, 260)
         onClicked: root.session = (root.session + 1) % sessionModel.rowCount()
     }
