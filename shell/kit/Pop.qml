@@ -18,6 +18,7 @@ Glass {
     Spring { id: h; to: (loader.item?.implicitHeight ?? 0) + Theme.pad * 2; up: "follow" }
     // First size must not animate from zero.
     onVisibleChanged: if (visible) h.jump()
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // clicks on bare glass stay here
     Item {
         anchors.fill: parent; clip: true
         Loader { id: loader; x: Theme.pad; y: Theme.pad; active: root.open || root.visible; onLoaded: h.jump(); focus: true }

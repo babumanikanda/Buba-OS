@@ -22,7 +22,7 @@ Pressable {
         width: 36; height: 36; radius: 18
         color: root.on ? Theme.accent : Theme.track
         Behavior on color { ColorAnimation { duration: 140 } }
-        Icon { anchors.centerIn: parent; name: root.icon; color: root.on ? Theme.onAccent : Theme.text }
+        Icon { anchors.centerIn: parent; name: root.icon; color: root.on ? Theme.accentInk : Theme.text }
     }
     Column {
         anchors { left: dot.right; leftMargin: 10; right: arrow.visible ? arrow.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }

@@ -282,6 +282,7 @@ case "${1:-help}" in
     idle-suspend) cmd_idle_suspend ;;
     shot) cmd_shot "${2:-area}" ;;
     name) name; echo ;;
+    wallpaper-path) wallpaper; echo ;;
     wallpaper)
         f=$(readlink -f "${2:?usage: buba wallpaper FILE}")
         [ -f "$f" ] || die "no such file: $2"

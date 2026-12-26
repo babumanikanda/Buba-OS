@@ -18,7 +18,7 @@ Rectangle {
         id: input
         anchors { left: glyph.visible ? glyph.right : parent.left; leftMargin: glyph.visible ? 9 : 13; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
         color: Theme.text; clip: true; selectByMouse: true
-        selectionColor: Theme.accent; selectedTextColor: Theme.onAccent
+        selectionColor: Theme.accent; selectedTextColor: Theme.accentInk
         font { family: Theme.font; pixelSize: Theme.body }
         echoMode: root.secret ? TextInput.Password : TextInput.Normal
         activeFocusOnTab: true

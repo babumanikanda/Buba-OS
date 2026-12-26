@@ -37,13 +37,13 @@ Rectangle {
         onClicked: e => { if (e.x <= root.height) root.iconClicked(); }
         onWheel: w => root.nudge(w.angleDelta.y > 0 ? .05 : -.05)
     }
-    Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; size: 16; name: root.icon; color: root.dimmed ? Theme.text : Theme.onAccent }
+    Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; size: 16; name: root.icon; color: root.dimmed ? Theme.text : Theme.accentInk }
     Txt {
         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         text: Math.round(root.value * 100)
         font.pixelSize: Theme.small
         // sits on accent once the fill passes under it
-        color: !root.dimmed && root.value > .9 ? Theme.onAccent : Theme.text
+        color: !root.dimmed && root.value > .9 ? Theme.accentInk : Theme.text
     }
     Rectangle {
         visible: root.activeFocus

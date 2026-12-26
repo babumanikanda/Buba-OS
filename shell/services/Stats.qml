@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.theme
 
 // CPU and memory have no events, so they are polled, and only while `watchers` is above zero.
 Singleton {
@@ -13,12 +14,12 @@ Singleton {
     property var last: null
 
     Timer {
-        interval: 3000; repeat: true; triggeredOnStart: true
+        interval: Math.max(1, Config.statsSeconds) * 1000; repeat: true; triggeredOnStart: true
         running: root.watchers > 0
         onTriggered: { stat.reload(); mem.reload(); }
     }
     FileView {
-        id: stat; path: "/proc/stat"; preload: false
+        id: stat; path: "/proc/stat"
         onLoaded: {
             const f = text().split("\n")[0].trim().split(/\s+/).slice(1, 9).map(Number);
             const idle = f[3] + f[4], all = f.reduce((a, b) => a + b, 0);
@@ -27,7 +28,7 @@ Singleton {
         }
     }
     FileView {
-        id: mem; path: "/proc/meminfo"; preload: false
+        id: mem; path: "/proc/meminfo"
         onLoaded: {
             const t = text(), kb = k => Number(t.match(new RegExp(k + ":\\s+(\\d+)"))[1]);
             const total = kb("MemTotal"), used = total - kb("MemAvailable");

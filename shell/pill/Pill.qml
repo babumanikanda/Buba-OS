@@ -34,6 +34,7 @@ Glass {
     Spring { id: w; to: root.open ? (loader.item?.implicitWidth ?? 440) + Theme.pad * 2 : root.toast ? 420 : Math.max(120, Math.min(360, idle.implicitWidth + 40)) }
     Spring { id: h; to: root.open ? (loader.item?.implicitHeight ?? 200) + Theme.pad * 2 : root.toast ? toastRow.implicitHeight + 24 : Theme.pill }
 
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // clicks on bare glass stay here
     Pressable {
         anchors.fill: parent
         visible: !root.open

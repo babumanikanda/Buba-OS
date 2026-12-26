@@ -38,8 +38,8 @@ Row {
             }
             Column {
                 anchors.centerIn: parent; spacing: 10
-                Icon { name: modelData.icon; size: 24; color: ready ? Theme.onAccent : Theme.text; anchors.horizontalCenter: parent.horizontalCenter }
-                Txt { text: ready ? "Press again" : modelData.text; font.pixelSize: Theme.small; strong: ready; color: ready ? Theme.onAccent : Theme.text; anchors.horizontalCenter: parent.horizontalCenter }
+                Icon { name: modelData.icon; size: 24; color: ready ? Theme.accentInk : Theme.text; anchors.horizontalCenter: parent.horizontalCenter }
+                Txt { text: ready ? "Press again" : modelData.text; font.pixelSize: Theme.small; strong: ready; color: ready ? Theme.accentInk : Theme.text; anchors.horizontalCenter: parent.horizontalCenter }
             }
         }
     }

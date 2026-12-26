@@ -33,7 +33,7 @@ Card {
                 readonly property bool today: day.toDateString() === Clock.now.toDateString()
                 width: root.cell; height: 30
                 Rectangle { visible: today; anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: Theme.accent }
-                Txt { anchors.centerIn: parent; text: day.getDate(); strong: today; font.pixelSize: Theme.small; color: today ? Theme.onAccent : here ? Theme.text : Theme.faint }
+                Txt { anchors.centerIn: parent; text: day.getDate(); strong: today; font.pixelSize: Theme.small; color: today ? Theme.accentInk : here ? Theme.text : Theme.faint }
             }
         }
     }

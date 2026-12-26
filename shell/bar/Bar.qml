@@ -18,6 +18,8 @@ PanelWindow {
     screen: modelData
     color: "transparent"
     anchors { left: true; right: true; bottom: true }
+    // Fixed height on purpose: resizing a layer surface shows one frame of the old buffer at the
+    // new size, and the whole bar flashes at the top of the screen.
     implicitHeight: Math.min(modelData.height, 700)
     exclusiveZone: Theme.pill + Theme.gap
     WlrLayershell.namespace: "buba-bar"
@@ -28,16 +30,38 @@ PanelWindow {
         regions: [
             Region { item: left }, Region { item: right },
             Region { item: pill },
-            Region { item: quick.visible ? quick : null }
+            Region { item: quick.visible ? quick : null },
+            Region { width: win.open ? win.width : 0; height: win.open ? win.height : 0 }
         ]
     }
-    HyprlandFocusGrab { active: win.open; windows: [win]; onCleared: Ui.close() }
+
+    // A click outside an open panel closes it: this window catches the clicks around the panel, a second,
+    // empty window catches the rest of the screen. HyprlandFocusGrab is not used, because together with
+    // exclusive keyboard focus it closes the panel by itself as soon as another window is open.
+    LazyLoader {
+        active: win.open && win.modelData.height > win.height
+        PanelWindow {
+            screen: win.modelData
+            anchors { left: true; right: true; top: true }
+            implicitHeight: win.modelData.height - win.height
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            WlrLayershell.namespace: "buba-outside"
+            WlrLayershell.layer: WlrLayer.Top
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onFocusedMonitorChanged() { if (win.open && Hyprland.focusedMonitor?.name !== win.name) Ui.close(); }
+    }
 
     Item {
         id: root
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: Ui.close()
+        MouseArea { anchors.fill: parent; enabled: win.open; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
 
         // Side islands slide apart when the pill grows, and fade if they run out of screen.
         Row {

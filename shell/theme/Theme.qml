@@ -37,7 +37,7 @@ Singleton {
     readonly property color raised: dark ? white(.17) : white(.88)
     readonly property color line: dark ? white(.09) : black(.08)
     readonly property color accent: dark ? hsl(.85, .72, 1) : hsl(.70, C.lightAccentL(hue), 1)
-    readonly property color onAccent: dark ? "#101014" : "#ffffff"
+    readonly property color accentInk: dark ? "#101014" : "#ffffff"
     readonly property color accentWash: Qt.alpha(accent, dark ? .16 : .14)
     readonly property color good: dark ? "#4ade80" : "#15803d"
     readonly property color warn: dark ? "#fbbf24" : "#b45309"

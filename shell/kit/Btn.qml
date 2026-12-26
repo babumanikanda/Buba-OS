@@ -11,7 +11,7 @@ Pressable {
     property bool danger: false
     property int iconSize: 16
     property int font_: Theme.body
-    readonly property color ink: on ? Theme.onAccent : danger ? Theme.bad : Theme.text
+    readonly property color ink: on ? Theme.accentInk : danger ? Theme.bad : Theme.text
     label: text
     implicitHeight: 34
     implicitWidth: text ? row.implicitWidth + 28 : 34

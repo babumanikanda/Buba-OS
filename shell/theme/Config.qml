@@ -20,6 +20,7 @@ Singleton {
     property alias nightTemperature: data.nightTemperature
     property alias lowBattery: data.lowBattery
     property alias criticalBattery: data.criticalBattery
+    property alias statsSeconds: data.statsSeconds
 
     FileView {
         path: root.configDir + "/config.json"
@@ -35,6 +36,7 @@ Singleton {
             property int nightTemperature: 4200
             property int lowBattery: 20
             property int criticalBattery: 8
+            property int statsSeconds: 3
         }
     }
 }
