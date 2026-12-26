@@ -19,23 +19,57 @@ There are two ways to use it:
 **Get the ISO.** On GitHub open Actions, "Build ISO", the newest green run, and download `buba-os-iso` under Artifacts. Unzip it.
 Or build it on a Linux with Nix: `nix build .#iso`.
 
-**Make the USB stick.** Write the `.iso` to an 8 GB or larger stick with Rufus (choose "DD image" when it asks) or balenaEtcher.
+**Make the USB stick** (or see "No USB stick" below). Write the `.iso` to an 8 GB or larger stick with Rufus (choose "DD image" when it asks) or balenaEtcher.
 This erases the stick.
 
 **Boot it.** Restart, open the boot menu (often F12, F9 or Esc) and choose the stick. Secure Boot must be off, because the
 image is not signed. If BitLocker is on in Windows, save its recovery key before you change that setting.
 The live system starts by itself and changes nothing on the computer.
 
-**Install it next to Windows** (optional):
+### No USB stick
+
+Grub2Win can start the ISO file from the hard disk. The file is only read: the live system opens that drive through a
+read-only layer, so it cannot write to it.
+
+1. In Windows open a terminal as administrator and run `manage-bde -status C:`. If it says "Protection Off" and
+   "Fully Decrypted", use drive C. If not, BitLocker hides the file from GRUB: make a separate 4 GB NTFS volume in
+   Disk Management, check that BitLocker is off for it too, and use that one.
+2. Copy `buba-os-x86_64.iso` straight into the drive, for example `C:\buba-os-x86_64.iso`. Not in a folder, not zipped, same name.
+3. In Grub2Win add a menu entry that uses your own custom code and paste:
+
+   ```
+   insmod part_gpt
+   insmod ntfs
+   insmod fat
+   insmod exfat
+   insmod iso9660
+   insmod loopback
+   insmod search_fs_file
+   set iso_path=/buba-os-x86_64.iso
+   export iso_path
+   search --no-floppy --set=isodev --file $iso_path
+   loopback buba ($isodev)$iso_path
+   set root=(buba)
+   configfile /boot/grub/loopback.cfg
+   ```
+
+4. Use **Restart** in Windows, not Shut down: Shut down keeps Windows half asleep on the disk. Choose the entry in the Grub2Win menu.
+
+Secure Boot must be off here too. Leave the ISO file where it is until you have installed or no longer need the live system.
+
+### Install it next to Windows (optional)
+
 
 1. Back up your files.
 2. In Windows Disk Management shrink a drive by 30 GB or more, choose "New Simple Volume" on the free space and select
    "Do not format this volume".
-3. Boot the stick, press Super, open **Install Buba OS**. It lists the partitions, accepts only an empty one, asks for a
+3. Start the live system, press Super, open **Install Buba OS**. It lists the partitions, accepts only an empty one, asks for a
    user name and password, and formats that partition after you type `ERASE`.
-4. In Windows open Grub2Win, add an entry with your own code ("Create user section") and paste:
+4. In Windows open Grub2Win, add a menu entry that uses your own custom code and paste:
 
    ```
+   insmod part_gpt
+   insmod ext2
    search --no-floppy --set=root --label BUBA_ROOT
    configfile /boot/grub/grub.cfg
    ```

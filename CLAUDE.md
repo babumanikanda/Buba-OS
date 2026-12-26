@@ -27,6 +27,8 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 
 - The user later asked for a full bootable OS, which replaces the "do not write a distro" line of the brief. It is NixOS with our desktop, built by `flake.nix`.
 - `buba-install` formats one empty partition and nothing else. The system writes `/boot/grub/grub.cfg` on its own partition and installs no bootloader; Grub2Win opens that file. Keep `boot.loader.grub.device = "nodev"`.
+- Without a USB stick GRUB passes `findiso=`, and `nixos/find-iso.sh` attaches the ISO file in the initrd (NixOS itself dropped this). It opens the Windows drive only through a read-only loop device, and the loop driver rejects every write itself, whatever the filesystem driver does.
+- Windows drives open read-only in the file manager (`udisks2` settings in `nixos/common.nix`).
 
 ## Testing
 
