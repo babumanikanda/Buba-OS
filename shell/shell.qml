@@ -55,10 +55,15 @@ ShellRoot {
     }
     IpcHandler {
         target: "brightness"
-        function up(): void { Brightness.set(Brightness.value + .05); show(); }
-        function down(): void { Brightness.set(Brightness.value - .05); show(); }
-        function show(): void { Osd.show("sun", Brightness.value, Math.round(Brightness.value * 100) + "%"); }
+        function up(): void { Brightness.step(.05); show(); }
+        function down(): void { Brightness.step(-.05); show(); }
+        function show(): void {
+            if (Brightness.available) Osd.show("sun", Brightness.value, Math.round(Brightness.value * 100) + "%");
+            else if (Brightness.known) Osd.show("sun", -1, "This screen has no brightness control");
+        }
     }
+    // Singletons load on first use. Read the backlight now, so the first key press starts from the real level.
+    readonly property bool backlight: Brightness.available
     IpcHandler {
         target: "prefs"
         function dark(on: bool): void { Prefs.dark = on; }
