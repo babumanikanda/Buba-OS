@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Runs nixos/buba-install.sh against made-up disks: every disk command is a stand-in, no real disk is read or written.
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/bin"
+
+# name  GB  partition type  file system  label  bytes found inside
+cat >"$tmp/disks" <<'T'
+/dev/sda1 100 0x7 ntfs Movies 9
+/dev/sda2 60 0x7 - - 0
+/dev/sda3 60 0x7 - - 9
+/dev/sda4 20 0x7 - - 0
+/dev/sda5 60 0x7 - - bad
+/dev/sda6 60 0xef - - 0
+/dev/sda7 60 - - - 0
+/dev/sdb1 60 af9b60a0-1431-4f62-bc68-3311714a69ad - - 0
+/dev/sdb2 60 ebd0a0a2-b9e5-4433-87c0-68b6b72699c7 - - 0
+T
+cat >"$tmp/bin/stand-in" <<'T'
+#!/usr/bin/env bash
+dev=${*: -1}
+field() { awk -v d="$dev" -v n="$1" '$1 == d && $n != "-" { print $n }' "$DISKS"; }
+case ${0##*/} in
+    id) echo 0 ;;
+    blockdev) gb=$(field 2); echo $((${gb:-500} * 1073741824)) ;;
+    lsblk) case "$*" in
+        *PKNAME,START*) awk '{ print substr($1, 1, 8), NR * 2048, $1, "part" }' "$DISKS" ;;
+        *PKNAME*) echo "${dev%[0-9]}" ;;
+        *START*) echo 2048 ;;
+        *MODEL*) echo "TEST DISK sata" ;;
+        esac ;;
+    partx) awk -v d="$dev" 'index($1, d) == 1 { print $3 }' "$DISKS" ;;
+    blkid) case "$*" in *PART_ENTRY_TYPE*) field 3 ;; *" TYPE "*) field 4 ;; *" LABEL "*) field 5 ;; esac ;;
+    dd) for arg; do case $arg in if=*) dev=${arg#if=} ;; esac; done
+        case $(field 6) in 0) ;; bad) exit 1 ;; *) echo old ;; esac ;;
+    mkfs.ext4) touch "$DISKS.formatted"; exit 1 ;;
+esac
+T
+chmod +x "$tmp/bin/stand-in"
+for name in id blockdev lsblk partx blkid dd mkfs.ext4 losetup wipefs udevadm umount mount; do ln -s stand-in "$tmp/bin/$name"; done
+{ echo 'set -o errexit -o nounset -o pipefail'; cat nixos/buba-install.sh; } >"$tmp/install"
+run() { printf '%s\n' "$@" | DISKS="$tmp/disks" PATH="$tmp/bin:$PATH" bash "$tmp/install" 2>&1 || true; }
+expect() { grep -qF -- "$2" <<<"$1" || { echo "installer: expected: $2"; echo "$1"; exit 1; }; }
+
+list=$(run "" | tr -s ' ')
+expect "$list" '/dev/sda1 100.0 GB 0.0 GB holds data (ntfs) "Movies"'
+expect "$list" '/dev/sda2 60.0 GB 0.0 GB can be used, looks blank'
+expect "$list" '/dev/sda3 60.0 GB 0.0 GB can be used, NOT BLANK'
+expect "$list" '/dev/sda4 20.0 GB 0.0 GB smaller than 30 GB'
+expect "$list" '/dev/sda5 60.0 GB 0.0 GB cannot be read'
+expect "$list" '/dev/sda6 60.0 GB 0.0 GB EFI partition'
+expect "$list" '/dev/sda7 60.0 GB 0.0 GB special kind'
+expect "$list" '/dev/sdb1 60.0 GB 0.0 GB Windows dynamic disk'
+expect "$list" '/dev/sdb2 60.0 GB 0.0 GB Windows dynamic disk'
+expect "$(run /dev/sda1)" "is not one of the partitions that can be used"
+expect "$(run /dev/sda)" "is not one of the partitions that can be used"
+expect "$(run /dev/sda2 Babu)" "not a valid user name"
+expect "$(run /dev/sda2 "$(cut -d: -f1 /etc/passwd | sed -n 2p)")" "the system itself uses the name"
+expect "$(run /dev/sda2 babu 'x ' x)" "do not match"
+expect "$(run /dev/sda2 babu x x erase)" "you did not type ERASE"
+[ ! -e "$tmp/disks.formatted" ] || { echo "installer: it formatted without a clear yes"; exit 1; }
+expect "$(run /dev/sda2 babu x x ERASE)" "The installation did NOT finish"
+[ -e "$tmp/disks.formatted" ] || { echo "installer: it never came to formatting"; exit 1; }
+echo "installer ok"

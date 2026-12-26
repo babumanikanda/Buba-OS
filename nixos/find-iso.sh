@@ -8,6 +8,7 @@ done
 host=/run/buba-iso
 mkdir -p "$host"
 locked=
+failed=
 
 try() {   # try <partition>: true if it holds the image
     local dev=$1 type loop
@@ -31,6 +32,8 @@ try() {   # try <partition>: true if it holds the image
             return 0
         fi
         umount "$host"
+    else
+        failed=yes
     fi
     losetup --detach "$loop"
     return 1
@@ -53,6 +56,7 @@ kill -s RTMIN+21 1 || true   # no more systemd status lines on top of the messag
     echo
     echo "  - Its name must be exactly this, and it must not be inside a folder or a zip file."
     [ -z "$locked" ] || echo "  - One drive is locked by BitLocker. Files on a locked drive cannot be read before Windows starts."
+    [ -z "$failed" ] || echo "  - One drive could not be opened. Start Windows and choose Restart there, not Shut down."
     echo
     echo "  Nothing was changed. Press Enter to restart."
 } >/dev/console
