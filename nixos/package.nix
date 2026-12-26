@@ -1,0 +1,36 @@
+# The desktop from this repository as one package, plus its login and splash themes.
+{ lib, stdenvNoCC, bash, gsettings-desktop-schemas, hyprpolkitagent }:
+stdenvNoCC.mkDerivation {
+  pname = "buba";
+  version = "1.0";
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [ ../bin ../hypr ../shell ../systemd ../session ../config ../wallpapers ../login ];
+  };
+  buildInputs = [ bash ];
+  dontConfigure = true;
+  dontBuild = true;
+  installPhase = ''
+    mkdir -p $out/share/wayland-sessions $out/share/sddm/themes/buba $out/share/plymouth/themes/buba $out/lib/systemd/user
+    cp -r bin hypr shell config wallpapers $out/
+
+    substituteInPlace $out/bin/buba \
+      --replace-fail 'set -u' 'set -u
+    export GSETTINGS_SCHEMA_DIR=${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}/glib-2.0/schemas' \
+      --replace-fail /usr/lib/hyprpolkitagent/hyprpolkitagent ${hyprpolkitagent}/libexec/hyprpolkitagent
+
+    cp systemd/* $out/lib/systemd/user/
+    sed -i "s|%h/.local/bin/buba|$out/bin/buba|" $out/lib/systemd/user/*.service
+
+    sed -e 's|@NAME@|Buba OS|' -e "s|^Exec=.*|Exec=$out/bin/buba session|" session/buba.desktop > $out/share/wayland-sessions/buba.desktop
+
+    cp login/sddm/* $out/share/sddm/themes/buba/
+    cp wallpapers/dusk.png $out/share/sddm/themes/buba/background.png
+
+    cp login/plymouth/* $out/share/plymouth/themes/buba/
+    sed -i 's|@NAME@|Buba OS|' $out/share/plymouth/themes/buba/buba.script
+    sed -i "s|/usr/share|$out/share|" $out/share/plymouth/themes/buba/buba.plymouth
+  '';
+  passthru.providedSessions = [ "buba" ];
+  meta = { description = "Glass desktop shell on Hyprland and Quickshell"; mainProgram = "buba"; platforms = lib.platforms.linux; };
+}
