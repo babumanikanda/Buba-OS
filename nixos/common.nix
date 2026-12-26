@@ -12,7 +12,8 @@ in {
   # --- start-up: quiet, with our splash
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.plymouth = { enable = true; theme = "buba"; themePackages = [ buba ]; };
-  boot.kernelParams = [ "quiet" "splash" ];
+  boot.kernelParams = [ "quiet" "splash" "plymouth.use-simpledrm" ];   # draw on the firmware's screen until the GPU driver is up
+  boot.initrd.availableKernelModules = [ "virtio_gpu" ];                # the same for virtual machines
   boot.consoleLogLevel = 3;
   zramSwap.enable = true;
 
