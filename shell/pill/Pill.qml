@@ -82,7 +82,15 @@ Glass {
             width: 336; spacing: 2
             anchors.verticalCenter: parent.verticalCenter
             Txt { width: parent.width; text: toastRow.n?.summary ?? ""; strong: true }
-            Txt { width: parent.width; visible: text; text: (toastRow.n?.body ?? "").replace(/<[^>]+>/g, ""); color: Theme.dim; font.pixelSize: Theme.small; wrapMode: Text.Wrap; maximumLineCount: 2 }
+            Txt { width: parent.width; visible: text; text: Notifs.body(toastRow.n); color: Theme.dim; font.pixelSize: Theme.small; wrapMode: Text.Wrap; maximumLineCount: 2 }
+            Row {
+                visible: acts.count > 0; spacing: 6; topPadding: 6
+                Repeater {
+                    id: acts
+                    model: Notifs.buttons(toastRow.n)
+                    Btn { required property var modelData; implicitHeight: 28; width: Math.min(implicitWidth, 108); clip: true; font_: Theme.small; text: modelData.text; onClicked: { modelData.invoke(); Notifs.hideToast(); } }
+                }
+            }
         }
     }
 

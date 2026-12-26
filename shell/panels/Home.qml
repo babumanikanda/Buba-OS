@@ -126,7 +126,7 @@ Item {
                     Column {
                         anchors { left: ni.right; leftMargin: 10; right: parent.right; rightMargin: 48; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; text: row.modelData.summary; strong: true }
-                        Txt { width: parent.width; text: row.modelData.body.replace(/<[^>]+>/g, "").replace(/\n/g, " "); color: Theme.dim; font.pixelSize: Theme.small }
+                        Txt { width: parent.width; text: Notifs.body(row.modelData).replace(/\n/g, " "); color: Theme.dim; font.pixelSize: Theme.small }
                     }
                     Txt { visible: !del.visible; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: Notifs.age(row.modelData); color: Theme.dim; font.pixelSize: Theme.small }
                     Btn { id: del; visible: row.hovered || hovered || activeFocus; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } implicitHeight: 28; quiet: true; icon: "x"; iconSize: 14; label: "Dismiss"; onClicked: row.modelData.dismiss() }

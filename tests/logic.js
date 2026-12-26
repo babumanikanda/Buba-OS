@@ -47,6 +47,10 @@ assert(a.value > 50, "an interrupted spring first keeps going");
 for (const [q, r] of [["12*3.5", "42"], ["2^10/4", "256"], ["(1+2)*3", "9"], ["-2^2", "-4"], ["2^-1", "0.5"], ["0.1+0.2", "0.3"], ["sqrt(16)+1", "5"], ["7%4", "3"], ["2*pi", "6.28318530718"], ["1,000*2", "2000"], ["2**10", "1024"], ["10%3", "1"], ["2***3", null], ["5/0", null], ["0/0", null],
     ["42", null], ["1/0", null], ["2+", null], ["c++", null], ["alert(1)", null], ["foot-client", null]]) assert.strictEqual(sums.evaluate(q), r, q);
 
+const plain = load("services/Plain.js").plain;
+for (const [t, r] of [["<b>Hi</b> <a href='x'>you</a>", "Hi you"], ["Tom &amp; Jerry &lt;3", "Tom & Jerry <3"], ["if x < 5 and y > 3", "if x < 5 and y > 3"], ["one<br/>two", "one\ntwo"], ["&amp;lt;", "&lt;"],
+    ["<img src='a.png' alt='b'/>pic", "pic"], ["<body> tag", "<body> tag"], ["வணக்கம்", "வணக்கம்"], [undefined, ""]]) assert.strictEqual(plain(t), r, t);
+
 const names = ["Firefox", "Files", "Foot", "LibreOffice Calc"];
 const best = q => names.slice().sort((x, y) => search.score(q, y, "") - search.score(q, x, ""))[0];
 assert.strictEqual(best("foot"), "Foot"); assert.strictEqual(best("calc"), "LibreOffice Calc"); assert.strictEqual(best("fire"), "Firefox");

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 import qs.theme
+import "Plain.js" as Plain
 
 Singleton {
     id: root
@@ -11,6 +12,9 @@ Singleton {
     property Notification toast: null
     property var times: ({})
 
+    function body(n) { return Plain.plain(n?.body); }
+    // Buttons that the app asks for. "default" is the click on the message itself.
+    function buttons(n) { return (n?.actions ?? []).filter(a => a.identifier !== "default" && a.text).slice(0, 3); }
     function clear() { for (const n of list) n.dismiss(); }
     function age(n) {
         const m = Math.floor((Clock.now - (times[n.id] ?? Clock.now)) / 60000);
