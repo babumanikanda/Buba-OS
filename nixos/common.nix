@@ -39,6 +39,8 @@ in {
   security.rtkit.enable = true;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
+  # A short press opens our power menu (hypr/buba.lua) instead of switching off at once. Holding it still shuts down.
+  services.logind.settings.Login = { HandlePowerKey = "ignore"; HandlePowerKeyLongPress = "poweroff"; };
   services.udisks2 = {
     enable = true;
     # Windows drives open read-only in the file manager. Writing to them while Windows sleeps can damage them.
