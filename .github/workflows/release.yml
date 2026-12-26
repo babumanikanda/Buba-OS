@@ -1,0 +1,46 @@
+name: Release
+
+# Publishes an ISO that "Build ISO" has made and that somebody has tested. It builds nothing.
+# To use it: Actions, Release, Run workflow, then type the version and the number of the Build ISO run.
+# The number is the last part of that run's address.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, for example 1.0-beta"
+        required: true
+        type: string
+      run:
+        description: "Number of the tested Build ISO run"
+        required: true
+        type: string
+
+permissions:
+  actions: read      # read the ISO of the other run
+  contents: write    # make the release and its tag
+  packages: write    # upload the package
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Nix from Ubuntu's own packages, and with it the upload tool for packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq nix-bin
+          echo "experimental-features = nix-command flakes" | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+          sudo nix build --inputs-from . nixpkgs#oras -o /tmp/oras
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          RUN: ${{ inputs.run }}
+        run: |
+          export PATH="/tmp/oras/bin:$PATH"
+          oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          tools/release.sh "$VERSION" "$RUN"

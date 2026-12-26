@@ -16,8 +16,10 @@ There are two ways to use it:
 
 ## Bootable system
 
-**Get the ISO.** On GitHub open Actions, "Build ISO", the newest green run, and download `buba-os-iso` under Artifacts. Unzip it.
-Or build it on a Linux with Nix: `nix build .#iso`.
+**Get the ISO** from the [releases page](https://github.com/babumanikanda/Buba-OS/releases). It comes in two parts, because a file there
+must be smaller than 2 GB; the release says how to join them, and on Windows `buba-check` does it for you. The GitHub package
+`ghcr.io/babumanikanda/buba-os` holds it in one piece (`oras pull ghcr.io/babumanikanda/buba-os:latest`). The newest untested build is
+under Actions, "Build ISO", Artifacts. Or build it on a Linux with Nix: `nix build .#iso`.
 
 **Make the USB stick** (or see "No USB stick" below). Write the `.iso` to an 8 GB or larger stick with Rufus (choose "DD image" when it asks) or balenaEtcher.
 This erases the stick.
@@ -31,9 +33,9 @@ The live system starts by itself and changes nothing on the computer.
 Grub2Win can start the ISO file from the hard disk. The file is only read: the live system opens that drive through a
 read-only layer, so it cannot write to it.
 
-1. **Check the laptop.** Put `tools/windows/buba-check.cmd` and `buba-check.ps1` in one folder and double-click the `.cmd`. It reads
-   the disks, Secure Boot and BitLocker and says what is fine and what is not. If you say yes it also copies the ISO file to the
-   right place and the code below to the clipboard. It changes nothing else.
+1. **Check the laptop.** Extract `buba-check.zip` from the release and double-click `buba-check.cmd`. It reads the disks, Secure Boot
+   and BitLocker and says what is fine and what is not. If you say yes it also joins the parts of the ISO, copies it to the right
+   place and puts the code below on the clipboard. It changes nothing else.
    By hand: `manage-bde -status`, run as administrator, must say "Fully Decrypted" for the drive that gets the ISO file, because
    BitLocker hides the file from GRUB. If drive C is encrypted, use another drive.
 2. **Copy** `buba-os-x86_64.iso` straight into that drive, for example `C:\buba-os-x86_64.iso`. Not in a folder, not zipped, same
@@ -166,7 +168,7 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 | `login/` | SDDM theme and boot splash |
 | `flake.nix`, `nixos/` | the bootable system and its disk installer |
 | `tests/run.sh` | checks that need no desktop |
-| `tools/` | scripts that made the wallpapers and the icon file |
+| `tools/` | the Windows check, the release script, scripts that made the wallpapers and the icon file |
 
 `qs -p shell/test.qml` opens the kit test page. After editing `shell/kit/glass.frag`, rebuild it with
 `qsb --glsl "300 es,120,150" --hlsl 50 --msl 12 -o glass.frag.qsb glass.frag`.

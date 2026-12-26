@@ -34,6 +34,12 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 - The installer copies the source with its executable bits. Without them the first rebuild gives a desktop that cannot start.
 - Never save a path into the package: it changes with every update. Built-in wallpapers are saved by name (`Config.picture`).
 
+## Release
+
+- `docs/RELEASE.md` has the steps. `.github/workflows/release.yml` publishes a tested Build ISO run and never builds, so the released
+  image is the one that was tested. The tag points at the commit that image was built from.
+- GitHub release files must be smaller than 2 GB, so the ISO is split there. The package on ghcr.io holds it whole.
+
 ## Testing
 
 - `tests/run.sh` needs no desktop. `tests/windows-check.ps1` needs PowerShell and uses stand-ins for the Windows commands.

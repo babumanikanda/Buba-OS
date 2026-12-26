@@ -1,36 +1,26 @@
-# Release texts
+# How to make a release
 
-Copy these when publishing. Replace the parts in capitals. Do not publish before the ISO has run on a real laptop.
+1. Push the change. **Build ISO** on the Actions page makes the image.
+2. Download it, start it, and test an installation. Only a tested image gets released.
+3. Bring `docs/release-notes.md` up to date: what was tested, on which laptops, known limits. The words between `@` signs are
+   filled in by the release itself.
+4. On the Actions page open **Release**, choose Run workflow, and type the version (`1.0-beta`, `1.0`) and the number of the
+   Build ISO run, which is the last part of its address.
 
-## Short description (SourceForge summary)
+This publishes the tested image as it is and builds nothing new:
 
-A bootable Linux system with a floating glass desktop, based on NixOS and Hyprland.
+- a GitHub release with the ISO in two parts, because a file there must be smaller than 2 GB, with `SHA256SUMS` and the Windows check
+- a GitHub package, `ghcr.io/<owner>/buba-os`, with the ISO in one piece
 
-## Release notes: Buba OS 1.0 Beta
+A version with a dash, such as `1.0-beta`, is marked as a pre-release. Running it again for the same version replaces the files.
 
-Buba OS is a Linux system that starts from a USB stick or an ISO file and can be installed next to Windows.
+While the repository is private, only people with access to it see the release and the package. A package has its own switch:
+on its page choose Package settings, Change visibility.
 
-**What is in it**
+## SourceForge
 
-- Glass bar, and one pill that grows into a home panel, launcher, clipboard history and power menu
-- Quick settings, notifications, lock screen, matching login screen and boot splash
-- Light and dark theme with an accent colour taken from the wallpaper
-- An installer that formats one empty partition you choose, and leaves the partition table and EFI partition alone
+Takes files of any size, so the ISO needs no parts there. Summary:
 
-**This is a beta.** Back up your files before you install. Tested in a virtual machine and on: LIST THE REAL LAPTOPS HERE.
+> A bootable Linux system with a floating glass desktop, based on NixOS and Hyprland.
 
-**Needs** a 64-bit PC with UEFI, 30 GB of empty disk space to install, and Secure Boot switched off.
-
-**Known limits**
-
-- After installing you add the system to an existing GRUB menu yourself, for example Grub2Win. See the README.
-- NVIDIA graphics use the open driver that comes with Linux. NOT TESTED YET, UPDATE THIS LINE.
-
-**Check your download:** SHA-256 `PASTE THE LINE FROM SHA256SUMS`
-
-**Source and licences**
-
-- Buba OS code: MIT, https://github.com/babumanikanda/Buba-OS, TAG OF THIS RELEASE
-- Everything else keeps its own licence. The exact nixpkgs snapshot is in `flake.lock`, which records the source of every
-  package. If you need the source of a GPL program from this ISO and cannot get it that way, open an issue and we will provide it.
-- Based on NixOS. Not made or endorsed by the NixOS project.
+Use the text of the GitHub release without the part about joining.
