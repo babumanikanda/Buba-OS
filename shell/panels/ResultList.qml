@@ -8,6 +8,14 @@ ListView {
     signal chosen(var row)
     signal removed(var row)
     property bool removable: false
+
+    // Rows that appear under a resting mouse must not steal the selection from the keyboard.
+    property point pointer: Qt.point(-1, -1)
+    function movedTo(p) {
+        const moved = pointer.x >= 0 && Math.abs(p.x - pointer.x) + Math.abs(p.y - pointer.y) > 2;
+        if (moved || pointer.x < 0) pointer = p;
+        return moved;
+    }
     clip: true
     currentIndex: 0
     highlightFollowsCurrentItem: false
@@ -23,7 +31,7 @@ ListView {
         width: root.width; height: 46
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPositionChanged: root.currentIndex = index
+        onPositionChanged: e => { if (root.movedTo(mapToItem(root, e.x, e.y))) root.currentIndex = index; }
         onClicked: root.chosen(modelData)
         Accessible.role: Accessible.ListItem
         Accessible.name: modelData.title

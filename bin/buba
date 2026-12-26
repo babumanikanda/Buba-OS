@@ -265,6 +265,9 @@ cmd_doctor() {
     return 0
 }
 
+# One function, so bash has read the whole file before the session starts. Otherwise an update of this
+# file while you are logged in would break the clean-up at logout.
+main() {
 case "${1:-help}" in
     session) shift; cmd_session "$@" ;;
     --safe) if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then cmd_safe on; else cmd_session --safe; fi ;;
@@ -306,3 +309,5 @@ buba lock, buba exit  lock the screen, leave the session
 H
     ;;
 esac
+}
+main "$@"; exit

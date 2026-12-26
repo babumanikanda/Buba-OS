@@ -28,7 +28,7 @@ Item {
             Grid {
                 columns: 2; spacing: 8
                 readonly property real cell: 170
-                Tile { width: 170; icon: Net.icon; title: "Wi-Fi"; status: Net.status; on: Net.wifiOn && !!Net.wifi; more: true; onClicked: Net.toggle(); onDetails: root.page = "wifi" }
+                Tile { width: 170; icon: Net.wifiIcon; title: "Wi-Fi"; status: Net.status; on: Net.wifiOn && !!Net.wifi; more: true; onClicked: Net.toggle(); onDetails: root.page = "wifi" }
                 Tile { width: 170; icon: Blue.icon; title: "Bluetooth"; status: Blue.status; on: Blue.on; more: true; onClicked: Blue.toggle(); onDetails: root.page = "bluetooth" }
                 Tile { width: 170; icon: Prefs.dark ? "moon" : "sun"; title: "Dark mode"; status: Prefs.dark ? "On" : "Off"; on: Prefs.dark; more: true; onClicked: Prefs.dark = !Prefs.dark; onDetails: root.page = "look" }
                 Tile { width: 170; icon: "sunset"; title: "Night light"; status: Night.on ? Config.nightTemperature + " K" : "Off"; on: Night.on; onClicked: Night.on = !Night.on }

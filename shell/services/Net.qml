@@ -12,7 +12,8 @@ Singleton {
     readonly property var active: wifi?.networks.values.find(n => n.connected) ?? null
     readonly property var networks: (wifi?.networks.values ?? []).filter(n => n.name)
         .sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength))
-    readonly property string icon: active ? strengthIcon(active.signalStrength) : wired ? "ethernet-port" : wifiOn && wifi ? "wifi-zero" : "wifi-off"
+    readonly property string wifiIcon: active ? strengthIcon(active.signalStrength) : wifiOn && wifi ? "wifi-zero" : "wifi-off"
+    readonly property string icon: !active && wired ? "ethernet-port" : wifiIcon   // for the bar
     readonly property string status: active ? active.name : !wifi ? "No adapter" : wifiOn ? "Not connected" : "Off"
 
     function strengthIcon(s) { return s > .66 ? "wifi" : s > .33 ? "wifi-high" : s > .1 ? "wifi-low" : "wifi-zero"; }
