@@ -15,7 +15,7 @@ SUDO=1
 [ "$(id -u)" -ne 0 ] || { echo "Run this as your normal user, not root."; exit 1; }
 
 NEEDED="Hyprland qs hyprlock hypridle hyprsunset brightnessctl wl-copy cliphist grim slurp notify-send foot"
-ARCH="hyprland quickshell hyprlock hypridle hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk brightnessctl wl-clipboard cliphist grim slurp libnotify foot nautilus pipewire-pulse wireplumber networkmanager bluez upower power-profiles-daemon qt6-wayland qt6-svg inter-font noto-fonts papirus-icon-theme adw-gtk-theme"
+ARCH="hyprland quickshell hyprlock hypridle hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk brightnessctl wl-clipboard cliphist grim slurp libnotify foot nautilus pipewire-pulse wireplumber networkmanager nm-connection-editor bluez upower power-profiles-daemon qt6-wayland qt6-svg inter-font noto-fonts papirus-icon-theme adw-gtk-theme"
 
 ask_sudo() {   # ask_sudo "reason" command...
     local reason=$1 a
