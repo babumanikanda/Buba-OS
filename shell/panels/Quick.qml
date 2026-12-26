@@ -11,7 +11,7 @@ Item {
     implicitWidth: 348
     implicitHeight: stack.item?.implicitHeight ?? 300
     Component.onCompleted: Brightness.refresh()
-    Loader { id: stack; width: parent.width; focus: true; sourceComponent: ({ main: mainC, wifi: wifiC, bluetooth: blueC, sound: soundC, look: lookC })[root.page] }
+    Loader { id: stack; width: parent.width; focus: true; sourceComponent: ({ main: mainC, wifi: wifiC, bluetooth: blueC, sound: soundC, look: lookC })[root.page]; onLoaded: item.forceActiveFocus() }   // so Tab goes on inside the new page
 
     component Head: Row {
         property string title
