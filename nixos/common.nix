@@ -19,7 +19,10 @@ in {
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.plymouth = { enable = true; theme = "buba"; themePackages = [ buba ]; };
   boot.kernelParams = [ "quiet" "splash" "plymouth.use-simpledrm" ];   # draw on the firmware's screen until the GPU driver is up
-  boot.initrd.availableKernelModules = [ "virtio_gpu" ];                # the same for virtual machines
+  boot.initrd.availableKernelModules = [
+    "virtio_gpu"   # the same for virtual machines
+    "vmd"          # many Intel laptops (11th generation and later) hide their disks behind this controller
+  ];
   boot.consoleLogLevel = 3;
   zramSwap.enable = true;
 
