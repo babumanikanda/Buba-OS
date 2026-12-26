@@ -1,7 +1,7 @@
 # The system that `buba-install` puts on the disk. It is built ahead of time, so installing needs no internet.
 { config, modulesPath, ... }:
 {
-  imports = [ "${modulesPath}/profiles/all-hardware.nix" ];
+  imports = [ "${modulesPath}/profiles/all-hardware.nix" ./nvidia.nix ];
   fileSystems."/" = { device = "/dev/disk/by-label/BUBA_ROOT"; fsType = "ext4"; };
 
   # Write a GRUB menu into /boot/grub on our own partition, and install no bootloader anywhere.
