@@ -6,11 +6,14 @@
 # the copy of the ISO file and the text on the clipboard.
 # For Windows PowerShell 5.1. Keep this file ASCII.
 
-# Known good ISO files (SHA-256). For a new build add one line.
+# An ISO is good when its SHA-256 is in the file SHA256SUMS that came with it, or in this list.
 $KnownBuilds = @{
-    '36fd21feae429abf64534ea3bc36bb45695031c4c9092c9b1377d6742de1c082' = 'tested build'
-    '52519ec2f9f6024a2f1b4592abab10eb9ccbe5df4892afb3c51515273959dd3b' = 'newer build'
+    'a9256aa2ec4d2beb41832c6de6d86a8e1532a3ecbbbf6904b77efbce732350ab' = 'known build'
 }
+# These could stop while starting, or did not find the disk of some Intel laptops.
+$OldBuilds = '36fd21feae429abf64534ea3bc36bb45695031c4c9092c9b1377d6742de1c082',
+    '52519ec2f9f6024a2f1b4592abab10eb9ccbe5df4892afb3c51515273959dd3b'
+$Sums = @()
 $IsoName = 'buba-os-x86_64.iso'
 $ReportName = 'buba-report.txt'
 $Room = 60GB
@@ -28,9 +31,15 @@ insmod search_fs_file
 set iso_path=/buba-os-x86_64.iso
 export iso_path
 search --no-floppy --set=isodev --file $iso_path
-loopback buba ($isodev)$iso_path
-set root=(buba)
-configfile /boot/grub/loopback.cfg
+if [ -n "$isodev" ] ; then
+  loopback buba ($isodev)$iso_path
+  set root=(buba)
+  configfile /boot/grub/loopback.cfg
+else
+  echo "GRUB cannot see $iso_path on any disk. Disks it can see:"
+  ls
+  sleep 60
+fi
 '@
 $InstalledCode = @'
 insmod part_gpt
@@ -165,12 +174,17 @@ function Get-Grub2Win {
     'found, version not known'
 }
 
+function Get-Build([string]$Hash) {
+    if ($OldBuilds -contains $Hash) { return }
+    if ($KnownBuilds[$Hash]) { $KnownBuilds[$Hash] } elseif ($Sums -contains $Hash) { 'same as SHA256SUMS' }
+}
+
 function Get-IsoInfo([string]$Path) {
     $size = Read-Safe { (Get-Item -LiteralPath $Path -ErrorAction Stop).Length } 0
     Write-Host "Checking the ISO file $(Hide-User $Path) ($(Format-GB $size)). This takes 1 or 2 minutes. Please wait..."
     $hash = Read-Safe { (Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash }
     [pscustomobject]@{
-        Path = $Path; Size = $size; Hash = "$hash".ToLower(); Build = $KnownBuilds["$hash"]
+        Path = $Path; Size = $size; Hash = "$hash".ToLower(); Build = Get-Build "$hash"; Old = $OldBuilds -contains "$hash"
         Letter = $Path.Substring(0, 1); Top = $Path -match '^[A-Za-z]:\\[^\\]+$'; NameOk = $Path -like "*\$IsoName"
     }
 }
@@ -185,6 +199,10 @@ function Find-Iso {
     }
     $folders = @($folders) + @(Read-Safe { Get-PSDrive -PSProvider FileSystem -ErrorAction Stop |
         Where-Object { $_.Name -match '^[A-Za-z]$' } | ForEach-Object { "$($_.Name):\" } } @())
+    $script:Sums = @(foreach ($folder in $folders) {
+        Read-Safe { Get-Content -LiteralPath "$($folder.TrimEnd('\'))\SHA256SUMS" -ErrorAction Stop } @() |
+            Where-Object { "$_" -match '^([0-9a-fA-F]{64})\s' } | ForEach-Object { $_.Substring(0, 64) }
+    })
     $seen = @{}
     foreach ($folder in $folders) {
         $names = @(Read-Safe { Get-ChildItem -LiteralPath $folder -Filter 'buba-os*.iso' -File -ErrorAction Stop } @())
@@ -217,7 +235,8 @@ function Get-ReadyIso {
 }
 
 function Get-CopyTarget([long]$Size) {
-    # Drives that can hold the ISO, best first: not the Windows disk, not USB, most free space.
+    # Drives that can hold the ISO, best first: not USB, then the Windows disk, which is an SSD in most laptops
+    # and makes the start and the installation much faster, then most free space.
     $found = foreach ($disk in $Disks | Where-Object { -not $_.Dynamic }) {
         foreach ($p in $disk.Parts | Where-Object { $_.Letter -and 'System', 'Recovery' -notcontains $_.Type }) {
             if ((Get-DriveProblem $p.Letter) -or $p.Free -lt $Size + 1GB) { continue }
@@ -226,7 +245,7 @@ function Get-CopyTarget([long]$Size) {
                 @{ n = 'Model'; e = { $disk.Model } }
         }
     }
-    $found | Sort-Object Usb, Windows, @{ e = 'Free'; Descending = $true }
+    $found | Sort-Object Usb, @{ e = 'Windows'; Descending = $true }, @{ e = 'Free'; Descending = $true }
 }
 
 function Show-Result {
@@ -247,9 +266,9 @@ function Show-Result {
     $target = if ($good) { Get-CopyTarget $good[0].Size | Select-Object -First 1 }
     # The boot menu takes the first drive that has the file, so a bad one is a problem even next to a good one.
     $bad = @($Isos | Where-Object { $_.Top -and $_.NameOk -and -not $_.Build })
-    foreach ($f in $bad) { Mark FIX "$($f.Path) is damaged or not a known build. Do not start it. Rename it or remove it yourself." }
+    foreach ($f in $bad) { Mark FIX "$($f.Path) is $(if ($f.Old) { 'an older build' } else { 'damaged or not known' }). Do not start it. Rename it or remove it yourself." }
     if (-not $Isos) { Mark FIX "$IsoName was not found. Download it, unzip it in Downloads, then start this check again." }
-    elseif (-not $good) { Mark FIX 'No good ISO file was found. Download it again, unzip it, then start this check again.' }
+    elseif (-not $good) { Mark FIX 'No good ISO file was found. Download the newest one, unzip it, then start this check again.' }
     elseif ($ready) {
         Mark OK "The ISO is good and in the right place: $($ready.Path)"
         Mark OK "Drive $($ready.Letter): is not encrypted, the boot menu can read it."
@@ -300,7 +319,7 @@ function Show-Result {
 
     Say
     Say ('NEXT STEP: ' + $(if ($MustAsk) { "Change nothing yet. Send $ReportName in the chat and ask." }
-        elseif (-not $good) { 'Download the ISO again, unzip it in Downloads, then start this check again.' }
+        elseif (-not $good) { 'Download the newest ISO, unzip it in Downloads, then start this check again.' }
         elseif ($bad) { "Rename or remove $($bad[0].Path) yourself, then start this check again." }
         elseif (-not $ready) { 'Say yes to the copy question below.' }
         elseif ($Grub2Win -eq 'not found') { "Send $ReportName in the chat and ask about Grub2Win." }
@@ -355,10 +374,10 @@ function Copy-GrubCode {
     try { Set-Clipboard -Value ($code -replace "`r?`n", "`r`n") -ErrorAction Stop }
     catch { Write-Host 'The clipboard did not work. Here is the code, copy it by hand:'; Write-Host $code; return }
     Write-Host 'The code is on the clipboard. Now do this:' -ForegroundColor Green
-    Write-Host '  1. Open Grub2Win and add a new entry to the boot menu.'
-    Write-Host '  2. Choose the entry type for your own custom code. Do NOT use "Import ISO".'
-    Write-Host "  3. Title: $title. Open the custom code box, remove what is in it, press Ctrl+V."
-    Write-Host '  4. Save the entry and apply the changes in Grub2Win.'
+    Write-Host '  1. Open Grub2Win. Click "Manage Boot Menu", then "Add A New Entry". Do NOT use "Import ISO".'
+    Write-Host "  2. Type: Custom Code. Title: $title"
+    Write-Host '  3. Click "Edit Custom Code". Remove what is in it, press Ctrl+V, then File > Save and File > Exit.'
+    Write-Host '  4. Click OK, then Apply, then OK on the main window.'
     Write-Host "  5. In Windows choose Restart, not Shut down. In the boot menu choose $title."
 }
 
@@ -420,7 +439,7 @@ foreach ($d in $Disks) {
 Say
 Say "ISO files: $(if (-not $Isos) { 'none found' })".TrimEnd()
 foreach ($f in $Isos) {
-    Say "  $(Hide-User $f.Path), $(Format-GB $f.Size), $(if ($f.Build) { "SHA-256 OK ($($f.Build))" } else { "WRONG SHA-256 $($f.Hash)" })"
+    Say "  $(Hide-User $f.Path), $(Format-GB $f.Size), $(if ($f.Build) { "SHA-256 OK ($($f.Build))" } elseif ($f.Old) { 'OLDER BUILD' } else { "WRONG SHA-256 $($f.Hash)" })"
 }
 $FactLines = $Report.Count
 

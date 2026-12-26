@@ -16,7 +16,10 @@ $null = New-Item -ItemType Directory $temp
 Set-Content "$temp/good" 'tiny good iso'
 $hash = (Get-FileHash "$temp/good").Hash.ToLower()
 $text = Get-Content -Raw "$repo/tools/windows/buba-check.ps1"
-$text = $text.Replace('36fd21feae429abf64534ea3bc36bb45695031c4c9092c9b1377d6742de1c082', $hash).Replace('$PSScriptRoot', '$TestFolder')
+$text = ($text -replace "'[0-9a-f]{64}' =", "'$hash' =").Replace('$PSScriptRoot', '$TestFolder')
+Set-Content "$temp/other" 'tiny new iso'; Set-Content "$temp/old" 'tiny old iso'
+$other, $old = 'other', 'old' | ForEach-Object { (Get-FileHash "$temp/$_").Hash.ToLower() }
+$text = $text -replace "'[0-9a-f]{64}'(,?\r?\n)", "'$old'`$1"
 Set-Content "$temp/check.ps1" $text
 
 # The two GRUB texts, taken from README.md so that both stay the same.
@@ -72,7 +75,7 @@ function Test-Case([string]$Name, [scriptblock]$Setup, [string[]]$Files, [string
         $null = New-PSDrive $d FileSystem $root -Scope Global
     }
     Set-Content "$temp/$Name/C/grub2/grub.cfg" '# Grub2Win version 2.3.8.1'
-    foreach ($f in $Files) { $path, $kind = $f -split ' = '; if ($kind -eq 'good') { Copy-Item "$temp/good" $path } else { Set-Content $path 'something else' } }
+    foreach ($f in $Files) { $path, $kind = $f -split ' = '; if ($kind -eq 'bad') { Set-Content $path 'something else' } else { Copy-Item "$temp/$kind" $path } }
     $global:M = New-Machine
     . $Setup
     $problems = @()
@@ -86,13 +89,13 @@ function Test-Case([string]$Name, [scriptblock]$Setup, [string[]]$Files, [string
 }
 
 $downloaded = "$TestFolder\buba-os-iso\$iso = good"
-Test-Case 'fine, copy to the MBR disk' { $M.Answers = '1', 'yes', '1', 'yes' } $downloaded `
-    'OK +Secure Boot is off', 'OK +The ISO is good and in the right place: D:', 'Copied to D:\\buba-os-x86_64.iso: SHA-256 OK', 'OK +Room for a 60 GB.*drive D: on disk 1',
+Test-Case 'fine, copy to the Windows disk' { $M.Answers = '1', 'yes', '1', 'yes' } $downloaded `
+    'OK +Secure Boot is off', 'OK +The ISO is good and in the right place: C:', 'Copied to C:\\buba-os-x86_64.iso: SHA-256 OK', 'OK +Room for a 60 GB.*drive D: on disk 1',
     'LOOK +Fast Startup is on', 'Grub2Win: 2\.3\.8\.1', '~\\Downloads\\buba-os-iso', 'NEXT STEP: Take', '8086:9BC4.*10DE:1F99' 'FIX', 'unknown' `
-    { $M.Clipboard -ceq $blocks[0] -and (Get-FileHash "D:\$iso").Hash -eq $hash }
+    { $M.Clipboard -ceq $blocks[0] -and (Get-FileHash "C:\$iso").Hash -eq $hash }
 Test-Case 'already in place, code 2' { $M.Answers = '2', 'y' } "D:\$iso = good" 'NEXT STEP: Take' 'FIX' { $M.Clipboard -ceq $blocks[1] }
 Test-Case 'no to everything' { $M.Answers = '1', 'no', '1', 'no' } $downloaded 'FIX +The ISO is good, but it is not in the top' 'Copied' `
-    { $M.Clipboard -eq 'old' -and -not (Test-Path "D:\$iso") }
+    { $M.Clipboard -eq 'old' -and -not (Test-Path "C:\$iso") -and -not (Test-Path "D:\$iso") }
 Test-Case 'Secure Boot on' { $M.SecureBoot = $true } "D:\$iso = good" 'FIX +Secure Boot is on.*do not change it yet', 'NEXT STEP: Change nothing yet'
 Test-Case 'ISO drive encrypted, other drive free' { $M.BitLocker.C = 'FullyEncrypted' } "C:\$iso = good" 'FIX +Drive C: is encrypted by BitLocker.*Or copy the ISO to drive D:', 'NEXT STEP: Say yes'
 Test-Case 'all drives encrypted' { $M.BitLocker = @{ C = 'FullyEncrypted'; D = 'EncryptionInProgress' } } "D:\$iso = good" 'FIX +Drive D: is encrypted', 'NEXT STEP: Change nothing yet' 'Or copy'
@@ -100,7 +103,10 @@ Test-Case 'dynamic disk' { $M.Parts[3].MbrType = 66; $M.Parts[3].Vol.FileSystemL
 Test-Case 'USB disk' { $M.Disks[1].BusType = 'USB' } "D:\$iso = good" 'LOOK +Disk 1 is a USB disk', 'OK +Room'
 Test-Case 'ISO missing' { } @() 'FIX +buba-os-x86_64.iso was not found', 'NEXT STEP: Download'
 Test-Case 'wrong hash' { } "D:\$iso = bad" 'FIX +D:\\buba-os-x86_64.iso is damaged', 'WRONG SHA-256', 'NEXT STEP: Download'
-Test-Case 'never overwrites' { $M.Answers = '1', 'yes' } $downloaded, "D:\$iso = bad" 'FIX +D:\\buba', 'NEXT STEP: Rename or remove D:' 'Copied' { (Get-Content "D:\$iso") -eq 'something else' }
+Test-Case 'new build, known only from SHA256SUMS' { Copy-Item "$temp/other" "$TestFolder\buba-os-iso\$iso"; Set-Content "$TestFolder\buba-os-iso\SHA256SUMS" "$other  ./$iso"
+    $M.Answers = '1', 'yes' } @() 'Copied to C:.*SHA-256 OK', 'same as SHA256SUMS', 'OK +The ISO is good'
+Test-Case 'older build' { Set-Content "$TestFolder\buba-os-iso\SHA256SUMS" "$old  ./$iso" } "D:\$iso = old" 'FIX +D:.*an older build', 'OLDER BUILD', 'NEXT STEP: Download the newest' 'OK +The ISO'
+Test-Case 'never overwrites' { $M.Answers = '2', 'yes' } $downloaded, "D:\$iso = bad" 'FIX +D:\\buba', 'NEXT STEP: Rename or remove D:' 'Copied' { (Get-Content "D:\$iso") -eq 'something else' }
 Test-Case 'bad copy next to a good one' { } "D:\$iso = good", "C:\$iso = bad" 'OK +The ISO is good.*D:', 'FIX +C:', 'NEXT STEP: Rename or remove C:'
 Test-Case 'MBR disk with four partitions' { $M.Parts += 2..4 | ForEach-Object { New-Part 1 $_ '' 'NTFS' 1GB 0 } } "D:\$iso = good" 'LOOK +Disk 1 is MBR and has 4 partitions' 'OK +Room'
 Test-Case 'unformatted partition' { $M.Parts += New-Part 1 2 'E' '' 60GB 0 } "D:\$iso = good" 'OK +Room.*partition 2 on disk 1 is not formatted', 'LOOK +Windows cannot read partition 2 on disk 1', 'NOT FORMATTED'
