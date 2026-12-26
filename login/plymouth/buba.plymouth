@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Buba
+Description=Three soft dots on the Buba OS night colour
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/buba
+ScriptFile=/usr/share/plymouth/themes/buba/buba.script

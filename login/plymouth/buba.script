@@ -1,0 +1,40 @@
+// Boot splash: name, three breathing dots, and a password box for encrypted disks.
+Window.SetBackgroundTopColor(0.10, 0.08, 0.22);
+Window.SetBackgroundBottomColor(0.05, 0.04, 0.10);
+w = Window.GetWidth();
+h = Window.GetHeight();
+
+title.image = Image.Text("@NAME@", 0.96, 0.96, 0.97, 1, "Sans Bold 26");
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(w / 2 - title.image.GetWidth() / 2, h * 0.44, 10);
+
+dot = Image("dot.png");
+for (i = 0; i < 3; i++) {
+    dots[i] = Sprite(dot);
+    dots[i].SetPosition(w / 2 + (i - 1) * 26 - dot.GetWidth() / 2, h * 0.44 + 84, 10);
+}
+t = 0;
+fun refresh() {
+    t++;
+    for (i = 0; i < 3; i++) dots[i].SetOpacity(0.55 + 0.4 * Math.Sin(t / 12 - i * 0.9));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+prompt = Sprite();
+bullets = Sprite();
+prompt.SetPosition(w / 2, h * 0.66, 20);
+fun ask(text, count) {
+    img = Image.Text(text, 0.96, 0.96, 0.97, 1, "Sans 13");
+    prompt.SetImage(img);
+    prompt.SetX(w / 2 - img.GetWidth() / 2);
+    stars = "";
+    for (i = 0; i < count; i++) stars += "* ";
+    img = Image.Text(stars, 0.96, 0.96, 0.97, 1, "Sans 16");
+    bullets.SetImage(img);
+    bullets.SetPosition(w / 2 - img.GetWidth() / 2, h * 0.66 + 34, 20);
+    prompt.SetOpacity(1);
+    bullets.SetOpacity(1);
+}
+fun normal() { prompt.SetOpacity(0); bullets.SetOpacity(0); }
+Plymouth.SetDisplayPasswordFunction(ask);
+Plymouth.SetDisplayNormalFunction(normal);

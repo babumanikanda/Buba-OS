@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=Buba
+Description=Glass login screen that matches the Buba OS lock screen
+Type=sddm-theme
+Version=1.0
+License=MIT
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6
+Theme-Id=buba
+Theme-API=2.0
