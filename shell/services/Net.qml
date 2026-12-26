@@ -20,6 +20,8 @@ Singleton {
     function toggle() { Networking.wifiEnabled = !Networking.wifiEnabled; }
     function scan(on) { if (wifi) wifi.scannerEnabled = on; }
     function isOpen(n) { return n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe; }
-    function needsPassword(n) { return !n.known && !isOpen(n); }
-    function isEnterprise(n) { return [WifiSecurityType.Wpa2Eap, WifiSecurityType.WpaEap, WifiSecurityType.Wpa3SuiteB192].includes(n.security); }
+    function takesPassword(n) { return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(n.security); }
+    // NetworkManager drops a password that breaks the rules without a word, so check it first. "" means fine.
+    function passwordProblem(n, p) { return p.length >= (n.security === WifiSecurityType.Sae ? 1 : 8) ? "" : "A Wi-Fi password has at least 8 characters."; }
+    function outOfRange(reason) { return reason === ConnectionFailReason.WifiNetworkLost; }
 }

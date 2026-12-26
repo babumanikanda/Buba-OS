@@ -88,13 +88,18 @@ Item {
                     onClicked: {
                         wifi.error = "";
                         if (modelData.connected) modelData.disconnect();
-                        else if (Net.isEnterprise(modelData) && !modelData.known) wifi.error = "This network needs a user name. Add it once with nm-connection-editor.";
-                        else if (Net.needsPassword(modelData)) wifi.asking = asked ? null : modelData;
-                        else modelData.connect();
+                        else if (modelData.known || Net.isOpen(modelData)) modelData.connect();
+                        else if (Net.takesPassword(modelData)) wifi.asking = asked ? null : modelData;
+                        else wifi.error = "This network needs more than a password. Use the button below.";
                     }
                     Connections {
                         target: net.modelData
-                        function onConnectionFailed() { wifi.error = "Could not connect to " + net.modelData.name + ". Check the password."; }
+                        // NetworkManager keeps a wrong password as saved, so ask again instead of retrying it for ever.
+                        function onConnectionFailed(reason) {
+                            const lost = Net.outOfRange(reason);
+                            wifi.error = lost ? net.modelData.name + " is out of range." : "Could not connect to " + net.modelData.name + ". Check the password.";
+                            if (!lost && Net.takesPassword(net.modelData)) wifi.asking = net.modelData;
+                        }
                     }
                     Icon { x: 10; y: 13; name: Net.strengthIcon(net.modelData.signalStrength); color: net.modelData.connected ? Theme.accent : Theme.text }
                     Txt { x: 40; width: 200; height: 44; text: net.modelData.name; strong: net.modelData.connected }
@@ -105,10 +110,21 @@ Item {
                         sourceComponent: Field {
                             icon: "lock"; placeholder: "Password"; secret: true
                             Component.onCompleted: input.forceActiveFocus()
-                            onAccepted: { net.modelData.connectWithPsk(text); wifi.asking = null; }
+                            onAccepted: {
+                                wifi.error = Net.passwordProblem(net.modelData, text);
+                                if (wifi.error) return;
+                                net.modelData.connectWithPsk(text);
+                                wifi.asking = null;
+                            }
                         }
                     }
                 }
+            }
+            Btn {
+                visible: !!Net.wifi && Net.wifiOn
+                quiet: true; icon: "plus"; font_: Theme.small
+                text: "Hidden or office network"
+                onClicked: { Ui.close(); Quickshell.execDetached(["nm-connection-editor", "--create", "--type=802-11-wireless"]); }
             }
         }
     }
