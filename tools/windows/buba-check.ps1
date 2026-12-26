@@ -8,11 +8,12 @@
 
 # An ISO is good when its SHA-256 is in the file SHA256SUMS that came with it, or in this list.
 $KnownBuilds = @{
-    'a9256aa2ec4d2beb41832c6de6d86a8e1532a3ecbbbf6904b77efbce732350ab' = 'known build'
+    '16a15ae662571a1cdf66b04581edecd18da13cb78ed5dc7216b403d617644e57' = 'known build'
 }
 # These could stop while starting, or did not find the disk of some Intel laptops.
 $OldBuilds = '36fd21feae429abf64534ea3bc36bb45695031c4c9092c9b1377d6742de1c082',
-    '52519ec2f9f6024a2f1b4592abab10eb9ccbe5df4892afb3c51515273959dd3b'
+    '52519ec2f9f6024a2f1b4592abab10eb9ccbe5df4892afb3c51515273959dd3b',
+    'a9256aa2ec4d2beb41832c6de6d86a8e1532a3ecbbbf6904b77efbce732350ab'
 $Sums = @()
 $IsoName = 'buba-os-x86_64.iso'
 $ReportName = 'buba-report.txt'
