@@ -19,6 +19,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Make room, the image needs about 25 GB while it is built
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/local/.ghcup
+          df -h /
       - name: Install Nix from Ubuntu's own packages
         run: |
           sudo apt-get update -q
