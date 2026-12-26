@@ -1,0 +1,164 @@
+-- Compositor config for the Buba OS session. Written for Hyprland 0.55+ (Lua), tested on 0.57.2.
+-- Started by `buba session`; your own ~/.config/hypr is never read or changed.
+-- Personal additions go in ~/.config/buba/user.lua, which is loaded last.
+
+local home = os.getenv("HOME")
+local runtime = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+local config_dir = (os.getenv("XDG_CONFIG_HOME") or home .. "/.config") .. "/buba"
+local state_dir = (os.getenv("XDG_STATE_HOME") or home .. "/.local/state") .. "/buba"
+
+local function read(path)
+    local f = io.open(path, "r")
+    if not f then return "" end
+    local s = f:read("a")
+    f:close()
+    return s
+end
+local function setting(json, key, default)
+    local text = json:match('"' .. key .. '"%s*:%s*"([^"]*)"')
+    if text and text ~= "" then return text end
+    local flag = json:match('"' .. key .. '"%s*:%s*(%a+)')
+    if flag == "true" or flag == "false" then return flag == "true" end
+    return default
+end
+
+local config = read(config_dir .. "/config.json")
+local state = read(state_dir .. "/state.json")
+local safe = read(runtime .. "/buba-safe") ~= ""
+local blur = safe and "off" or setting(state, "blur", "full")
+local motion = safe and "reduced" or setting(state, "motion", "full")
+
+local terminal = setting(config, "terminal", "foot")
+local files = setting(config, "files", "nautilus")
+local browser = setting(config, "browser", "xdg-open https://")
+
+------------------------------------------------------------------ screen, input
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = setting(config, "scale", "auto") })
+
+hl.config({
+    input = {
+        kb_layout = setting(config, "keyboard", "us"),
+        follow_mouse = 1,
+        touchpad = {
+            natural_scroll = setting(config, "naturalScroll", true),
+            tap_to_click = true,
+            disable_while_typing = true,
+        },
+    },
+})
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+------------------------------------------------------------------ look
+hl.config({
+    general = {
+        gaps_in = 4, gaps_out = 8, border_size = 1,
+        col = { active_border = "rgba(ffffff38)", inactive_border = "rgba(ffffff14)" },
+        resize_on_border = true,
+        layout = "dwindle",
+    },
+    decoration = {
+        rounding = 14,
+        shadow = { enabled = not safe, range = 24, render_power = 3, color = "rgba(00000055)" },
+        blur = {
+            enabled = blur ~= "off",
+            size = blur == "light" and 6 or 8,
+            passes = blur == "light" and 1 or 3,
+            vibrancy = 0.35,       -- colour boost after the blur
+            noise = 0.01,
+            popups = true,
+            popups_ignorealpha = 0.5,
+        },
+    },
+    animations = { enabled = motion ~= "reduced" },
+    dwindle = { preserve_split = true },
+    misc = {
+        disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0,
+        background_color = "rgba(0c0a14ff)",
+        allow_session_lock_restore = true,   -- a crashed lock screen can be started again
+        key_press_enables_dpms = true, mouse_move_enables_dpms = true,
+    },
+    ecosystem = { no_update_news = true, no_donation_nag = true },
+})
+
+-- Same springs as the shell, see shell/theme/Spring.js. Calm mode removes the overshoot.
+local calm = motion ~= "full"
+hl.curve("panel", { type = "spring", mass = 1, stiffness = 225, damping = calm and 30 or 23.4 })
+hl.curve("retreat", { type = "spring", mass = 1, stiffness = 361, damping = 38 })
+hl.curve("follow", { type = "spring", mass = 1, stiffness = 484, damping = calm and 44 or 36.1 })
+hl.curve("soft", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })
+hl.animation({ leaf = "windows", enabled = true, speed = 4, spring = "follow" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, spring = "panel", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, spring = "retreat", style = "popin 92%" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 4, spring = "follow", style = "slide" })
+hl.animation({ leaf = "fade", enabled = true, speed = 1.5, bezier = "soft" })
+hl.animation({ leaf = "layers", enabled = false })   -- the shell animates itself
+
+-- Glass: blur only where a buba surface is at least half opaque, so soft shadows are left alone.
+hl.layer_rule({ name = "buba-glass", match = { namespace = "^buba-bar$" }, blur = true, ignore_alpha = 0.5 })
+
+------------------------------------------------------------------ windows
+hl.window_rule({ name = "no-app-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+hl.window_rule({ name = "xwayland-drags", match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false }, no_focus = true })
+hl.window_rule({ name = "small-dialogs", match = { title = "^(Open File|Save File|Save As|Open Folder|File Upload).*" }, float = true })
+hl.window_rule({ name = "small-tools", match = { class = "^(org.gnome.Calculator|pavucontrol|nm-connection-editor|org.pulseaudio.pavucontrol)$" }, float = true })
+
+------------------------------------------------------------------ keys
+local function run(cmd) return hl.dsp.exec_cmd(cmd) end
+local function ui(panel) return run("buba ipc ui toggle " .. panel) end
+
+-- way out; these do not depend on the shell
+hl.bind("SUPER + SHIFT + E", hl.dsp.exit(), { desc = "Leave the session" })
+hl.bind("SUPER + Return", run(terminal), { desc = "Terminal" })
+hl.bind("SUPER + SHIFT + R", run("buba restart"), { desc = "Restart the shell" })
+hl.bind("SUPER + SHIFT + B", run("buba safe toggle"), { desc = "Safe mode on or off" })
+
+hl.bind("SUPER + SUPER_L", ui("launcher"), { release = true, desc = "Launcher" })
+hl.bind("SUPER + V", ui("clipboard"), { desc = "Clipboard history" })
+hl.bind("SUPER + A", ui("quick"), { desc = "Quick settings" })
+hl.bind("SUPER + H", ui("home"), { desc = "Home panel" })
+hl.bind("SUPER + Escape", ui("power"), { desc = "Power menu" })
+hl.bind("XF86PowerOff", ui("power"))
+hl.bind("SUPER + L", run("loginctl lock-session"), { desc = "Lock" })
+hl.bind("SUPER + E", run(files), { desc = "Files" })
+hl.bind("SUPER + B", run(browser), { desc = "Browser" })
+
+hl.bind("SUPER + Q", hl.dsp.window.close(), { desc = "Close window" })
+hl.bind("ALT + F4", hl.dsp.window.close())
+hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { desc = "Full screen" })
+hl.bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }), { desc = "Float window" })
+hl.bind("ALT + Tab", hl.dsp.window.cycle_next(), { desc = "Next window" })
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind("SUPER + " .. d, hl.dsp.focus({ direction = d }))
+    hl.bind("SUPER + SHIFT + " .. d, hl.dsp.window.move({ direction = d }))
+end
+for i = 1, 9 do
+    hl.bind("SUPER + " .. i, hl.dsp.focus({ workspace = i }))
+    hl.bind("SUPER + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+hl.bind("Print", run("buba shot area"), { desc = "Screenshot an area" })
+hl.bind("SHIFT + Print", run("buba shot screen"), { desc = "Screenshot the screen" })
+hl.bind("SUPER + SHIFT + S", run("buba shot area"))
+
+local held = { locked = true, repeating = true }
+local locked = { locked = true }
+hl.bind("XF86AudioRaiseVolume", run("buba ipc volume up"), held)
+hl.bind("XF86AudioLowerVolume", run("buba ipc volume down"), held)
+hl.bind("XF86AudioMute", run("buba ipc volume mute"), locked)
+hl.bind("XF86AudioMicMute", run("buba ipc volume mic"), locked)
+hl.bind("XF86MonBrightnessUp", run("buba ipc brightness up"), held)
+hl.bind("XF86MonBrightnessDown", run("buba ipc brightness down"), held)
+hl.bind("XF86AudioPlay", run("buba ipc media toggle"), locked)
+hl.bind("XF86AudioPause", run("buba ipc media toggle"), locked)
+hl.bind("XF86AudioNext", run("buba ipc media next"), locked)
+hl.bind("XF86AudioPrev", run("buba ipc media previous"), locked)
+
+------------------------------------------------------------------ start
+hl.on("hyprland.start", function() hl.exec_cmd("buba start-services") end)
+
+local user = config_dir .. "/user.lua"
+if read(user) ~= "" then dofile(user) end

@@ -1,0 +1,5 @@
+[Unit]
+Description=Buba OS session
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target buba-shell.service buba-idle.service buba-clipboard.service
+After=graphical-session-pre.target

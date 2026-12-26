@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=@NAME@
+Comment=Glass desktop on Hyprland
+Exec=sh -c 'exec "$HOME/.local/bin/buba" session'
+Type=Application
+DesktopNames=Hyprland

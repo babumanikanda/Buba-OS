@@ -1,0 +1,143 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import qs.theme
+import qs.kit
+import qs.services
+import qs.pill
+import qs.panels
+
+// One floating bar per screen. The window is tall so panels can grow inside it;
+// the mask lets clicks through everywhere that is not glass.
+PanelWindow {
+    id: win
+    required property ShellScreen modelData
+    readonly property string name: modelData.name
+    readonly property bool open: Ui.screen === name && Ui.panel !== ""
+    screen: modelData
+    color: "transparent"
+    anchors { left: true; right: true; bottom: true }
+    implicitHeight: Math.min(modelData.height, 700)
+    exclusiveZone: Theme.pill + Theme.gap
+    WlrLayershell.namespace: "buba-bar"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    mask: Region {
+        regions: [
+            Region { item: left }, Region { item: right },
+            Region { item: pill },
+            Region { item: quick.visible ? quick : null }
+        ]
+    }
+    HyprlandFocusGrab { active: win.open; windows: [win]; onCleared: Ui.close() }
+
+    Item {
+        id: root
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: Ui.close()
+
+        // Side islands slide apart when the pill grows, and fade if they run out of screen.
+        Row {
+            id: left
+            readonly property real wanted: pill.x - Theme.gap - width
+            x: Math.max(Theme.gap, wanted)
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.gap + (Theme.pill - Theme.island) / 2
+            spacing: Theme.gap
+            opacity: Math.max(0, Math.min(1, 1 - (x - wanted) / 60))
+            visible: opacity > 0
+            Island {
+                inset: 6
+                spacing: 4
+                Btn {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 30; implicitHeight: 30; radius: 15
+                    quiet: true; icon: "layout-grid"; label: "Launcher"
+                    onClicked: Ui.toggle("launcher", win.name)
+                }
+                Workspaces { screen: win.name }
+                Item { width: 2; height: 1 }
+            }
+            Island { inset: 6; Apps {} visible: apps_.count > 0; QtObject { id: apps_; readonly property int count: ToplevelManager.toplevels.values.length } }
+        }
+
+        Row {
+            id: right
+            readonly property real wanted: pill.x + pill.width + Theme.gap
+            x: Math.min(parent.width - Theme.gap - width, wanted)
+            anchors.bottom: left.bottom
+            spacing: Theme.gap
+            opacity: Math.max(0, Math.min(1, 1 - (wanted - x) / 60))
+            visible: opacity > 0
+            Island { inset: 8; Tray { window: win } visible: tray_.count > 0; QtObject { id: tray_; readonly property int count: SystemTrayCount.count } }
+            Island {
+                id: stats
+                Component.onCompleted: Stats.watchers++
+                Component.onDestruction: Stats.watchers--
+                Repeater {
+                    model: [{ icon: "cpu", key: "cpu" }, { icon: "memory-stick", key: "memory" }]
+                    Row {
+                        required property var modelData
+                        readonly property real v: Stats[modelData.key]
+                        height: stats.height; spacing: 6
+                        Icon { name: modelData.icon; size: 15; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        Txt { width: 28; height: parent.height; text: Math.round(parent.v * 100) + "%"; strong: true; font.pixelSize: Theme.small
+                              color: parent.v > .9 ? Theme.bad : Theme.text }
+                    }
+                }
+            }
+            Pressable {
+                id: status
+                width: statusGlass.width; height: Theme.island; radius: height / 2
+                hover: "transparent"
+                label: "Quick settings"
+                onClicked: Ui.toggle("quick", win.name)
+                area.onWheel: w => Audio.set(Audio.volume + (w.angleDelta.y > 0 ? .05 : -.05))
+                Island {
+                    id: statusGlass
+                    spacing: 10
+                    Icon { name: Net.icon; size: 16; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { visible: Blue.on; name: Blue.icon; size: 16; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { name: Audio.icon; size: 16; anchors.verticalCenter: parent.verticalCenter }
+                    Row {
+                        visible: Power.present; height: parent.height; spacing: 5
+                        Icon { name: Power.icon; size: 17; color: Power.low ? Theme.bad : Power.charging ? Theme.good : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                        Txt { height: parent.height; text: Math.round(Power.level * 100) + "%"; strong: true; font.pixelSize: Theme.small }
+                    }
+                }
+            }
+            Pressable {
+                width: clock.width; height: Theme.island; radius: height / 2
+                hover: "transparent"
+                label: Clock.time + ", " + Clock.day
+                onClicked: Ui.toggle("home", win.name)
+                Island {
+                    id: clock
+                    Txt { height: parent.height; text: Clock.time; strong: true }
+                    Txt { height: parent.height; text: Clock.day; color: Theme.dim; font.pixelSize: Theme.small }
+                }
+            }
+        }
+
+        Pop {
+            id: quick
+            open: Ui.isOpen("quick", win.name)
+            // Grows from the status island, and stays on screen.
+            readonly property real owner: right.x + status.x + status.width / 2
+            x: Math.max(Theme.gap, Math.min(root.width - width - Theme.gap, owner - width / 2))
+            originX: owner - x
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.pill + Theme.gap * 2
+            sourceComponent: Quick {}
+        }
+
+        Pill {
+            id: pill
+            screen: win.name
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.gap }
+        }
+    }
+}

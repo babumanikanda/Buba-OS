@@ -1,0 +1,6 @@
+[Unit]
+Description=Tell the user that the Buba OS shell stopped
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/buba failed-message

@@ -1,0 +1,5 @@
+#!/bin/sh
+# File search for the launcher: names in $HOME that contain $1. Hidden and heavy folders are skipped.
+q=$(printf '%s' "$1" | sed 's/[][*?\\]/\\&/g')
+timeout 3 find "$HOME" -maxdepth 6 \( -name '.*' -o -name node_modules -o -name __pycache__ \) ! -path "$HOME" -prune -o \
+    -iname "*$q*" \( -type d -printf '%p/\n' -o -printf '%p\n' \) 2>/dev/null | head -n 15

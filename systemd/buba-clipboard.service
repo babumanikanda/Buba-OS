@@ -1,0 +1,9 @@
+[Unit]
+Description=Buba OS clipboard history
+PartOf=buba-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=%h/.local/bin/buba run-clipboard
+Restart=on-failure
+Slice=background.slice

@@ -1,0 +1,14 @@
+{
+  "name": "Buba OS",
+  "terminal": "foot",
+  "browser": "xdg-open https://",
+  "files": "nautilus",
+  "keyboard": "us",
+  "scale": "auto",
+  "wallpaper": "",
+  "hour24": false,
+  "naturalScroll": true,
+  "nightTemperature": 4200,
+  "lowBattery": 20,
+  "criticalBattery": 8
+}
