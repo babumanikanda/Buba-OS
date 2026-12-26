@@ -8,7 +8,15 @@
   # Grub2Win opens that menu. The EFI partition is neither mounted nor written.
   boot.loader.grub = { enable = true; device = "nodev"; efiSupport = false; useOSProber = false; configurationLimit = 8; theme = null; splashImage = config.buba.menuPicture; };
   boot.loader.efi.canTouchEfiVariables = false;
-  boot.loader.timeout = 2;
+  boot.loader.timeout = 5;
+
+  # A second line in that menu, for laptops where the NVIDIA chip leaves the screen black. Same system, one more kernel
+  # option. Each such line makes a rebuild need about 500 MB more memory, so there is only this one. If the screen is
+  # still black: press e on a line, add the word nomodeset at the end of the line that starts with "linux", press Ctrl+X.
+  specialisation.no-nvidia.configuration = {
+    boot.loader.grub.configurationName = "without the NVIDIA driver";
+    boot.kernelParams = [ "modprobe.blacklist=nouveau,nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm" ];
+  };
 
   # The person's account is created by the installer.
   users.mutableUsers = true;

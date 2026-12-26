@@ -43,6 +43,13 @@ in {
     };
     isoImage.contents = [ { source = loopbackCfg; target = "/boot/grub/loopback.cfg"; } ];
 
+    # A second line in the start menu, for laptops where the NVIDIA chip leaves the screen black.
+    # The next step is in the same menu: Options, "No modesetting", which uses no graphics driver at all.
+    specialisation.no-nvidia.configuration = {
+      isoImage.configurationName = "without the NVIDIA driver";
+      boot.kernelParams = [ "modprobe.blacklist=nouveau" ];
+    };
+
     # Without a USB stick: the ISO is a file on a disk, and GRUB passes findiso=/name.iso.
     # Once the file is attached as a loop device, the normal start finds it by its volume label.
     fileSystems."/iso" = lib.mkImageMediaOverride { options = [ "x-systemd.device-timeout=3min" ]; };
