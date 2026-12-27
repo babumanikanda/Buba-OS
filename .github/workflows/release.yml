@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, for example 1.0-beta"
-        default: "1.0-beta"
+        description: "Version, for example 1.1-beta"
+        default: "1.1-beta"
         required: true
         type: string
       run:

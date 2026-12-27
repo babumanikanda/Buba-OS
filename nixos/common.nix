@@ -2,13 +2,17 @@
 { pkgs, lib, ... }:
 let
   buba = pkgs.callPackage ./package.nix { };
+  bootTheme = pkgs.callPackage ./boot-theme.nix { };
   menuPicture = pkgs.runCommand "buba-menu.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
     magick ${../wallpapers/dusk.png} -resize 1920x1080! -fill black -colorize 45% -strip PNG24:$out
   '';
 in {
   options.buba.menuPicture = lib.mkOption { type = lib.types.package; default = menuPicture; description = "Background of the boot menus."; };
+  options.buba.bootTheme = lib.mkOption { type = lib.types.package; default = bootTheme; description = "Look of the boot menus."; };
   config = {
   system.nixos.distroName = "Buba OS";
+  system.nixos.label = buba.version;           # in the boot menu, instead of the long number of the NixOS snapshot
+  system.nixos.extraOSReleaseArgs.PRETTY_NAME = "Buba OS ${buba.version}";
   system.stateVersion = "26.11";
   networking.hostName = lib.mkDefault "buba";
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -72,14 +76,32 @@ in {
   time.timeZone = lib.mkDefault "Asia/Kolkata";
   time.hardwareClockInLocalTime = true;    # Windows keeps the clock this way
   i18n.defaultLocale = lib.mkDefault "en_IN";
-  fonts.packages = with pkgs; [ inter noto-fonts noto-fonts-color-emoji ];
+  fonts.packages = with pkgs; [ inter jetbrains-mono noto-fonts noto-fonts-color-emoji ];
+  fonts.fontconfig.defaultFonts = { sansSerif = [ "Inter" "Noto Sans" ]; monospace = [ "JetBrains Mono" "Noto Sans Mono" ]; };
+  environment.etc."xdg/foot/foot.ini".source = ../config/foot.ini;
+
+  # What a double click in Files opens. GTK's `gio` reads this list too.
+  xdg.mime.defaultApplications =
+    let to = app: types: lib.genAttrs types (_: app); in
+    to "buba.files.desktop" [ "inode/directory" ]
+    // to "org.gnome.Loupe.desktop" [ "image/png" "image/jpeg" "image/webp" "image/gif" "image/svg+xml" "image/bmp" "image/tiff" "image/avif" "image/heic" ]
+    // to "mpv.desktop" [ "video/mp4" "video/x-matroska" "video/webm" "video/quicktime" "video/x-msvideo" "audio/mpeg" "audio/flac" "audio/ogg" "audio/x-wav" "audio/mp4" "audio/x-opus+ogg" ]
+    // to "org.gnome.TextEditor.desktop" [ "text/plain" "text/markdown" "application/json" "application/xml" "text/x-csrc" "text/x-python" "text/x-arduino" "application/x-shellscript" ]
+    // to "firefox.desktop" [ "application/pdf" "text/html" "x-scheme-handler/http" "x-scheme-handler/https" ]
+    // to "org.gnome.FileRoller.desktop" [ "application/zip" "application/x-7z-compressed" "application/vnd.rar" "application/x-tar" "application/gzip" "application/x-compressed-tar" "application/x-xz-compressed-tar" "application/zstd" ];
 
   environment.systemPackages = with pkgs; [
     buba quickshell hypridle hyprsunset
     grim slurp wl-clipboard cliphist brightnessctl libnotify playerctl xdg-utils xdg-user-dirs
     foot nautilus firefox gnome-text-editor gnome-calculator loupe file-roller (mpv.override { youtubeSupport = false; }) networkmanagerapplet
-    adw-gtk3 papirus-icon-theme adwaita-icon-theme kdePackages.qtsvg
+    adw-gtk3 papirus-icon-theme adwaita-icon-theme kdePackages.qtsvg kdePackages.qtimageformats
+    glib     # `gio`, for the bin and for opening files
     git pciutils usbutils
+    # Our own Files is the file manager. This one stays for what ours cannot do yet: phones and network folders.
+    (lib.hiPrio (runCommand "nautilus-entry" { } ''
+      mkdir -p $out/share/applications
+      sed -e '/^Name\[/d' -e 's/^Name=Files$/Name=Phones and network folders/' ${nautilus}/share/applications/org.gnome.Nautilus.desktop >$out/share/applications/org.gnome.Nautilus.desktop
+    ''))
   ];
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
   };

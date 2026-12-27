@@ -1,11 +1,12 @@
 name: Build ISO
 
-# Builds the bootable Buba OS image. Download it from the run's page, under Artifacts, and test it.
+# Builds the bootable Buba OS image and starts it as a USB stick in virtual machines, once for each way people write sticks.
+# Download it from the run's page, under Artifacts, and test it on a computer.
 # release.yml then publishes that same image.
 on:
   workflow_dispatch:
   push:
-    paths: [flake.nix, flake.lock, "nixos/**", "shell/**", "bin/**", "hypr/**", "config/**", "login/**", "session/**", "systemd/**", "wallpapers/**", .github/workflows/iso.yml]
+    paths: [flake.nix, flake.lock, "nixos/**", "shell/**", "bin/**", "hypr/**", "config/**", "login/**", "session/**", "systemd/**", "wallpapers/**", tests/usb.sh, .github/workflows/iso.yml]
 
 permissions:
   contents: read
@@ -38,7 +39,22 @@ jobs:
           sudo nix build .#iso -L -o result
           mkdir out
           cp -L result/iso/*.iso out/
+          sudo rm result
           (cd out && sha256sum ./*.iso | tee SHA256SUMS && ls -lh)
+      - name: Get the virtual machine
+        run: |
+          sudo apt-get install -yq qemu-system-x86 ovmf xorriso mtools dosfstools
+          sudo chmod 666 /dev/kvm
+          sudo nix-store --gc >/dev/null 2>&1 || true     # room for the test sticks; out/ holds the image
+          df -h /
+      - name: Start it as a USB stick, written with dd or balenaEtcher
+        run: tests/usb.sh out/*.iso raw
+      - name: The same on a computer without UEFI
+        run: tests/usb.sh out/*.iso raw bios
+      - name: Start it as a USB stick, written with Rufus in the mode it recommends
+        run: tests/usb.sh out/*.iso copied
+      - name: Start it as a file on a Ventoy stick
+        run: tests/usb.sh out/*.iso ventoy
       - uses: actions/upload-artifact@v4
         with:
           name: buba-os-iso

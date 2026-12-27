@@ -24,7 +24,7 @@ body:
     attributes:
       label: Version
       description: The name of the release, or the commit if you use the code.
-      placeholder: 1.0-beta
+      placeholder: 1.1-beta
     validations:
       required: true
   - type: input

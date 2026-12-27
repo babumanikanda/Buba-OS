@@ -6,7 +6,7 @@
 
   # Write a GRUB menu into /boot/grub on our own partition, and install no bootloader anywhere.
   # Grub2Win opens that menu. The EFI partition is neither mounted nor written.
-  boot.loader.grub = { enable = true; device = "nodev"; efiSupport = false; useOSProber = false; configurationLimit = 8; theme = null; splashImage = config.buba.menuPicture; };
+  boot.loader.grub = { enable = true; device = "nodev"; efiSupport = false; useOSProber = false; configurationLimit = 8; theme = config.buba.bootTheme; splashImage = config.buba.menuPicture; };
   boot.loader.efi.canTouchEfiVariables = false;
   boot.loader.timeout = 5;
 

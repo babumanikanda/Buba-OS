@@ -13,10 +13,11 @@ go() { env -i HOME="$work/home" XDG_RUNTIME_DIR="$work/run" PATH="$work/fake:/us
 if [ "$(id -u)" -eq 0 ]; then echo "restore test skipped: install.sh refuses root"; exit 0; fi
 go "$ROOT/install.sh" --no-sudo >/dev/null
 [ -L "$work/home/.config/systemd/user/buba-idle.service" ] && [ -x "$work/home/.local/bin/buba" ]
+[ -f "$work/home/.local/share/applications/buba.files.desktop" ] && [ -f "$work/home/.local/share/icons/hicolor/scalable/apps/buba.files.svg" ] && [ -x "$work/home/.local/bin/buba-fs" ]
 before=$(find "$work/home/.local/share/buba/backup" -name manifest | wc -l)
 go "$ROOT/install.sh" --no-sudo >/dev/null
 [ "$before" = "$(find "$work/home/.local/share/buba/backup" -name manifest | wc -l)" ]   # second run changes nothing
 go "$ROOT/bin/buba" restore >/dev/null
 [ "$(cat "$work/home/.config/systemd/user/buba-idle.service")" = mine ] && [ ! -L "$work/home/.config/systemd/user/buba-idle.service" ]
-[ ! -e "$work/home/.local/bin/buba" ] && [ ! -e "$work/home/.config/buba/hypr" ]
+[ ! -e "$work/home/.local/bin/buba" ] && [ ! -e "$work/home/.config/buba/hypr" ] && [ ! -e "$work/home/.local/share/applications/buba.files.desktop" ]
 echo "install and restore ok"

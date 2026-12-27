@@ -9,8 +9,8 @@
 # Needs qemu, OVMF, xorriso, mtools, dosfstools and util-linux. Uses KVM when it can, and is slow without it.
 set -euo pipefail
 iso=$(realpath "${1:?which ISO}") way=${2:?raw, copied, other or ventoy} firmware=${3:-uefi}
-work=${BUBA_TEST_DIR:-$(mktemp -d)}
-mkdir -p "$work"
+work=${BUBA_TEST_DIR:-}
+if [ -n "$work" ]; then mkdir -p "$work"; else work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; fi     # the stick is as big as the ISO
 stick=$work/stick.img
 export MTOOLS_SKIP_CHECK=1
 
@@ -31,7 +31,7 @@ case $way in
         (cd "$work/files" && mcopy -s -Q -i "$stick@@1M" ./* ::/)
         ;;
     ventoy)
-        partition Ventoy $((size + 300))
+        partition VENTOY $((size + 300))
         mmd -i "$stick@@1M" ::/isos ::/EFI ::/EFI/BOOT
         mcopy -Q -i "$stick@@1M" "$iso" "::/isos/Buba OS (1).iso"
         # An older Buba OS on the same stick must not be taken for this one: same label, no list of systems.

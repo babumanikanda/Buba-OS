@@ -14,7 +14,7 @@ let
     magick ${../wallpapers/dawn.png} -resize 1920x1080! -fill white -colorize 25% -strip PNG24:$out
   '';
   menuEntry = pkgs.makeDesktopItem {
-    name = "buba-install"; desktopName = "Install Buba OS"; icon = "system-software-install";
+    name = "buba-install"; desktopName = "Install Buba OS"; icon = "buba";
     exec = "foot --hold --title=\"Install Buba OS\" sudo buba-install"; categories = [ "System" ];
   };
 
@@ -41,7 +41,7 @@ in {
       squashfsCompression = "zstd -Xcompression-level 15";
       storeContents = [ config.buba.installedSystem ];
       appendToMenuLabel = " live";
-      grubTheme = null;
+      grubTheme = config.buba.bootTheme;
       splashImage = lightPicture;
       efiSplashImage = lightPicture;
     };
@@ -80,6 +80,12 @@ in {
 
     users.users.buba = { isNormalUser = true; description = "Buba"; initialHashedPassword = ""; extraGroups = [ "wheel" "video" "input" "networkmanager" ]; };
     security.sudo.wheelNeedsPassword = false;
+    # The live user has no password to type, so opening a drive in Files must not ask for one. Windows drives open read-only.
+    security.polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if (/^org\.freedesktop\.udisks2\.(filesystem-mount|filesystem-mount-system|filesystem-unmount-others|eject-media|power-off-drive)$/.test(action.id) && subject.local && subject.active && subject.isInGroup("wheel")) return "yes";
+      });
+    '';
     services.displayManager.autoLogin = { enable = true; user = "buba"; };
     systemd.user.services.buba-idle.enable = false;   # a live session has no password to unlock with
     environment.systemPackages = [ installer menuEntry ];

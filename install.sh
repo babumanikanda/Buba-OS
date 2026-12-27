@@ -15,7 +15,7 @@ SUDO=1
 [ "$(id -u)" -ne 0 ] || { echo "Run this as your normal user, not root."; exit 1; }
 
 NEEDED="Hyprland qs hyprlock hypridle hyprsunset brightnessctl wl-copy cliphist grim slurp notify-send foot"
-ARCH="hyprland quickshell hyprlock hypridle hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk brightnessctl wl-clipboard cliphist grim slurp libnotify foot nautilus pipewire-pulse wireplumber networkmanager nm-connection-editor bluez upower power-profiles-daemon qt6-wayland qt6-svg inter-font noto-fonts papirus-icon-theme adw-gtk-theme"
+ARCH="hyprland quickshell hyprlock hypridle hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk brightnessctl wl-clipboard cliphist grim slurp libnotify foot file-roller udisks2 xdg-user-dirs pipewire-pulse wireplumber networkmanager nm-connection-editor bluez upower power-profiles-daemon qt6-wayland qt6-svg qt6-imageformats inter-font noto-fonts papirus-icon-theme adw-gtk-theme"
 
 ask_sudo() {   # ask_sudo "reason" command...
     local reason=$1 a
@@ -73,6 +73,10 @@ cfg=${CONFIG#"$HOME"/}
 link hypr "$cfg/buba/hypr"
 link shell "$cfg/buba/shell"
 for f in "$ROOT"/bin/*; do link "bin/$(basename "$f")" ".local/bin/$(basename "$f")"; done
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+data=${data#"$HOME"/}
+for f in "$ROOT"/session/apps/*; do link "session/apps/$(basename "$f")" "$data/applications/$(basename "$f")"; done
+for f in "$ROOT"/shell/assets/apps/*; do link "shell/assets/apps/$(basename "$f")" "$data/icons/hicolor/scalable/apps/$(basename "$f")"; done
 for f in "$ROOT"/systemd/*; do link "systemd/$(basename "$f")" "$cfg/systemd/user/$(basename "$f")"; done
 [ -f "$CONFIG/buba/config.json" ] || cp "$ROOT/config/config.json" "$CONFIG/buba/config.json"
 systemctl --user daemon-reload || true
@@ -88,6 +92,7 @@ fi
 
 echo
 echo "Done. Log out and choose \"$NAME\" in the login screen's session list."
+[ -f "/var/cache/hyprpm/$(id -un)/hyprland-plugins/hyprbars.so" ] || echo "For title bars with buttons, run once inside the session: hyprpm add https://github.com/hyprwm/hyprland-plugins && hyprpm enable hyprbars"
 echo "Way back: Super+Shift+E leaves, and 'buba restore' undoes the links."
 command -v sddm >/dev/null && echo "Optional, later: login/install-login.sh adds the matching login screen."
 exit 0
