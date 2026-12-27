@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // User settings, read from ~/.config/buba/config.json and reloaded when the file changes.
+// The Settings app writes them. Writing replaces the whole file, so every key that buba.lua or bin/buba reads is listed here.
 Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
@@ -24,16 +25,34 @@ Singleton {
     property alias lowBattery: data.lowBattery
     property alias criticalBattery: data.criticalBattery
     property alias statsSeconds: data.statsSeconds
+    property alias keyboard: data.keyboard
+    property alias scale: data.scale
+    property alias naturalScroll: data.naturalScroll
+    property alias tapToClick: data.tapToClick
+    property alias lockMinutes: data.lockMinutes
+    property alias sleepMinutes: data.sleepMinutes
 
     FileView {
         path: root.configDir + "/config.json"
         watchChanges: true
         blockLoading: true
         onFileChanged: reload()
+        property bool ready: false             // as in Prefs.qml: never write before the file was read
+        Component.onCompleted: { waitForJob(); ready = true; }
+        onAdapterUpdated: if (ready) writeAdapter()
+        onSaved: Quickshell.execDetached(["buba", "sync"])
         JsonAdapter {
             id: data
             property string name: "Buba OS"
             property string terminal: "foot"
+            property string browser: "buba browser"
+            property string files: "buba files"
+            property string keyboard: "us"
+            property var scale: "auto"           // "auto" or a number
+            property bool naturalScroll: true
+            property bool tapToClick: true
+            property int lockMinutes: 5          // 0 means never
+            property int sleepMinutes: 15        // only while the battery is in use
             property string wallpaper: ""
             property bool hour24: false
             property int nightTemperature: 4200

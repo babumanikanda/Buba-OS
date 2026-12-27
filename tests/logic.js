@@ -55,4 +55,41 @@ const names = ["Firefox", "Files", "Foot", "LibreOffice Calc"];
 const best = q => names.slice().sort((x, y) => search.score(q, y, "") - search.score(q, x, ""))[0];
 assert.strictEqual(best("foot"), "Foot"); assert.strictEqual(best("calc"), "LibreOffice Calc"); assert.strictEqual(best("fire"), "Firefox");
 assert.strictEqual(search.score("zzz", "Files", ""), 0);
+
+// Files: kinds, sizes, dates, order and paths.
+const kinds = load("files/Kinds.js");
+const plainOf = x => JSON.parse(JSON.stringify(x));
+assert.deepStrictEqual(["photo 10.jpg", "Photo 2.jpg", "b", "a10", "a9", ".x"].sort(kinds.natural), [".x", "a9", "a10", "b", "Photo 2.jpg", "photo 10.jpg"]);
+for (const [b, r] of [[0, "0 bytes"], [1, "1 byte"], [999, "999 bytes"], [1000, "1.0 kB"], [5242880, "5.2 MB"], [999999, "1.0 MB"], [2.71e9, "2.7 GB"], [5e11, "500 GB"]]) assert.strictEqual(kinds.size(b), r);
+const at = new Date(2026, 11, 27, 9, 5).getTime();
+for (const [d, r] of [[new Date(2026, 11, 27, 0, 1), "Today, 12:01 am"], [new Date(2026, 11, 26, 23, 59), "Yesterday, 11:59 pm"], [new Date(2026, 2, 1, 13, 0), "1 Mar, 1:00 pm"], [new Date(2025, 11, 31), "31 Dec 2025"]]) assert.strictEqual(kinds.when(d.getTime(), at), r);
+const some = [{ name: "b.txt", dir: false, size: 5, time: 3 }, { name: "z", dir: true, size: 0, time: 1 }, { name: "a.png", dir: false, size: 9, time: 2 }];
+assert.deepStrictEqual(plainOf(kinds.sort(some, "name", false)).map(x => x.name), ["z", "a.png", "b.txt"]);
+assert.deepStrictEqual(plainOf(kinds.sort(some, "size", true)).map(x => x.name), ["z", "b.txt", "a.png"], "folders stay first");
+assert.deepStrictEqual(plainOf(kinds.crumbs("/home/u/a b", "/home/u")), [{ name: "Home", path: "/home/u" }, { name: "a b", path: "/home/u/a b" }]);
+assert.deepStrictEqual(plainOf(kinds.crumbs("/", "/home/u")), [{ name: "Computer", path: "/" }]);
+assert.deepStrictEqual(plainOf(kinds.crumbs("/home/user2", "/home/u")).length, 3, "a name that only starts like the home folder");
+assert.deepStrictEqual(plainOf(kinds.crumbs("/run/media/u/PEN/a", "/home/u", [{ name: "PEN", path: "/run/media/u/PEN" }, { name: "x", path: "" }])), [{ name: "PEN", path: "/run/media/u/PEN" }, { name: "a", path: "/run/media/u/PEN/a" }]);
+const odd = "/home/u/100% ok/ஒன்று #1?.txt";
+assert.deepStrictEqual(plainOf(kinds.fromUris(kinds.uri(odd) + "\r\nhttps://x.y/\r\nfile:///tmp/dir/\r\n")), [odd, "/tmp/dir"]);
+assert.strictEqual(kinds.parent("/a"), "/"); assert.strictEqual(kinds.parent("/a/b/"), "/a"); assert.strictEqual(kinds.stem("x.tar.gz"), "x"); assert.strictEqual(kinds.stem(".bashrc"), ".bashrc");
+for (const [n, bad] of [["ok.txt", false], ["", true], ["a/b", true], ["..", true], ["there", true], ["அ".repeat(100), true]]) assert.strictEqual(kinds.nameProblem(n, ["there"]) !== "", bad, n);
+
+// The shortcuts that Settings and the welcome panel show must exist in the compositor config.
+const keys = load("settings/Keys.js"), lua = fs.readFileSync("hypr/buba.lua", "utf8");
+const bound = new Set([...lua.matchAll(/hl\.bind\("([^"]+)"/g)].map(m => m[1].toUpperCase()));
+const words = { ENTER: "RETURN", ESC: "ESCAPE" };
+for (const g of keys.groups) for (const [k] of g.keys) {
+    if (/[←…]/.test(k)) continue;                                // arrows and numbers are bound in loops
+    const want = k === "Super" ? "SUPER + SUPER_L" : k.toUpperCase().split(" ").map(x => words[x] ?? x).join(" + ");
+    assert(bound.has(want), `no key ${want} in buba.lua`);
+}
+const pages = load("settings/Pages.js").pages;
+for (const p of pages) assert(fs.existsSync(`shell/settings/${p.id[0].toUpperCase() + p.id.slice(1)}Page.qml`), p.id);
+
+// Every icon that a QML file names has to be in the icon file, or nothing is drawn.
+const have = load("kit/Icons.js").paths;
+const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + "/" + e.name) : /\.(qml|js)$/.test(e.name) && e.name !== "Icons.js" ? [d + "/" + e.name] : []);
+for (const f of walk("shell")) for (const m of fs.readFileSync(f, "utf8").matchAll(/(?:icon|glyph|name): "([a-z][a-z0-9-]+)"/g))
+    if (!f.endsWith("Kinds.js") && !["foot"].includes(m[1])) assert(m[1] in have, `${f}: no icon ${m[1]}`);
 console.log("logic ok");

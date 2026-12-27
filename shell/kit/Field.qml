@@ -16,6 +16,7 @@ Rectangle {
     radius: Theme.rButton
     color: Theme.track
     border { width: input.activeFocus ? 1.5 : 0; color: Theme.accent }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onPressed: input.forceActiveFocus() }   // the icon and the edges too
     Icon { id: glyph; visible: root.icon; name: root.icon; x: 12; size: 16; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
     TextInput {
         id: input

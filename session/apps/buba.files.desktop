@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File manager
+Comment=Folders, drives and the bin
+Keywords=folder;explorer;finder;documents;downloads;usb;pendrive;trash;
+Exec=buba files %u
+Icon=buba.files
+Categories=System;FileManager;
+MimeType=inode/directory;
+OnlyShowIn=Hyprland;
+StartupWMClass=buba.files
+Actions=bin;
+
+[Desktop Action bin]
+Name=Open the bin
+Exec=buba files bin:

@@ -31,7 +31,7 @@ Item {
                 Tile { width: 170; icon: Net.wifiIcon; title: "Wi-Fi"; status: Net.status; on: Net.wifiOn && !!Net.wifi; more: true; onClicked: Net.toggle(); onDetails: root.page = "wifi" }
                 Tile { width: 170; icon: Blue.icon; title: "Bluetooth"; status: Blue.status; on: Blue.on; more: true; onClicked: Blue.toggle(); onDetails: root.page = "bluetooth" }
                 Tile { width: 170; icon: Prefs.dark ? "moon" : "sun"; title: "Dark mode"; status: Prefs.dark ? "On" : "Off"; on: Prefs.dark; more: true; onClicked: Prefs.dark = !Prefs.dark; onDetails: root.page = "look" }
-                Tile { width: 170; icon: "sunset"; title: "Night light"; status: Night.on ? Config.nightTemperature + " K" : "Off"; on: Night.on; onClicked: Night.on = !Night.on }
+                Tile { width: 170; icon: "sunset"; title: "Night light"; status: Night.on ? "On" : Prefs.night === "evening" ? "From 7 pm" : "Off"; on: Night.on; onClicked: Night.toggle() }
             }
             Row {
                 spacing: 8
@@ -52,6 +52,7 @@ Item {
                 Row {
                     anchors.right: parent.right; spacing: 6
                     Btn { icon: "camera"; label: "Screenshot"; onClicked: { Ui.close(); Quickshell.execDetached(["buba", "shot", "area"]); } }
+                    Btn { icon: "settings-2"; label: "Settings"; onClicked: { Ui.close(); Quickshell.execDetached(["buba", "settings"]); } }
                     Btn { icon: "lock"; label: "Lock"; onClicked: { Ui.close(); Quickshell.execDetached(["loginctl", "lock-session"]); } }
                     Btn { icon: "power"; label: "Power menu"; onClicked: Ui.panel = "power" }
                 }
@@ -62,70 +63,13 @@ Item {
     Component {
         id: wifiC
         Column {
-            id: wifi
-            property var asking: null
-            property string error: ""
             spacing: 8
-            Component.onCompleted: Net.scan(true)
-            Component.onDestruction: Net.scan(false)
             Item {
                 width: 348; height: 34
                 Head { title: "Wi-Fi" }
                 Btn { anchors.right: parent.right; text: Net.wifiOn ? "On" : "Off"; on: Net.wifiOn; onClicked: Net.toggle() }
             }
-            Txt { visible: wifi.error; width: 348; text: wifi.error; color: Theme.bad; font.pixelSize: Theme.small; wrapMode: Text.Wrap }
-            Txt { visible: Net.networks.length === 0; width: 348; height: 60; horizontalAlignment: Text.AlignHCenter; color: Theme.dim; text: !Net.wifi ? "No Wi-Fi adapter found" : Net.wifiOn ? "Looking for networks" : "Wi-Fi is off" }
-            ListView {
-                width: 348; height: Math.min(300, contentHeight); clip: true
-                model: ScriptModel { values: Net.networks }
-                delegate: Pressable {
-                    id: net
-                    required property var modelData
-                    readonly property bool asked: wifi.asking === modelData
-                    width: 348; height: asked ? 92 : 44
-                    ring: !asked
-                    label: modelData.name
-                    onClicked: {
-                        wifi.error = "";
-                        if (modelData.connected) modelData.disconnect();
-                        else if (modelData.known || Net.isOpen(modelData)) modelData.connect();
-                        else if (Net.takesPassword(modelData)) wifi.asking = asked ? null : modelData;
-                        else wifi.error = "This network needs more than a password. Use the button below.";
-                    }
-                    Connections {
-                        target: net.modelData
-                        // NetworkManager keeps a wrong password as saved, so ask again instead of retrying it for ever.
-                        function onConnectionFailed(reason) {
-                            const lost = Net.outOfRange(reason);
-                            wifi.error = lost ? net.modelData.name + " is out of range." : "Could not connect to " + net.modelData.name + ". Check the password.";
-                            if (!lost && Net.takesPassword(net.modelData)) wifi.asking = net.modelData;
-                        }
-                    }
-                    Icon { x: 10; y: 13; name: Net.strengthIcon(net.modelData.signalStrength); color: net.modelData.connected ? Theme.accent : Theme.text }
-                    Txt { x: 40; width: 200; height: 44; text: net.modelData.name; strong: net.modelData.connected }
-                    Txt { anchors { right: parent.right; rightMargin: 10 } height: 44; color: Theme.dim; font.pixelSize: Theme.small
-                          text: net.modelData.stateChanging ? "Connecting" : net.modelData.connected ? "Connected" : net.modelData.known ? "Saved" : "" }
-                    Loader {
-                        active: net.asked; x: 8; y: 46; width: 332
-                        sourceComponent: Field {
-                            icon: "lock"; placeholder: "Password"; secret: true
-                            Component.onCompleted: input.forceActiveFocus()
-                            onAccepted: {
-                                wifi.error = Net.passwordProblem(net.modelData, text);
-                                if (wifi.error) return;
-                                net.modelData.connectWithPsk(text);
-                                wifi.asking = null;
-                            }
-                        }
-                    }
-                }
-            }
-            Btn {
-                visible: !!Net.wifi && Net.wifiOn
-                quiet: true; icon: "plus"; font_: Theme.small
-                text: "Hidden or office network"
-                onClicked: { Ui.close(); Quickshell.execDetached(["nm-connection-editor", "--create", "--type=802-11-wireless"]); }
-            }
+            WifiList { width: 348; onLeaving: Ui.close() }
         }
     }
 
@@ -133,31 +77,12 @@ Item {
         id: blueC
         Column {
             spacing: 8
-            readonly property bool powered: Blue.on
-            onPoweredChanged: Blue.scan(true)     // also when it is switched on from this page
-            Component.onCompleted: { Blue.error = ""; Blue.scan(true); }
-            Component.onDestruction: Blue.scan(false)
             Item {
                 width: 348; height: 34
                 Head { title: "Bluetooth" }
                 Btn { anchors.right: parent.right; visible: !!Blue.adapter; text: Blue.on ? "On" : "Off"; on: Blue.on; onClicked: Blue.toggle() }
             }
-            Txt { visible: Blue.error; width: 348; text: Blue.error; color: Theme.bad; font.pixelSize: Theme.small; wrapMode: Text.Wrap }
-            Txt { visible: Blue.devices.length === 0; width: 348; height: 60; horizontalAlignment: Text.AlignHCenter; color: Theme.dim; text: !Blue.adapter ? "No Bluetooth adapter found" : Blue.on ? "Looking for devices" : "Bluetooth is off" }
-            ListView {
-                width: 348; height: Math.min(300, contentHeight); clip: true
-                model: ScriptModel { values: Blue.devices }
-                delegate: Pressable {
-                    id: dev
-                    required property var modelData
-                    width: 348; height: 44; label: modelData.name
-                    onClicked: Blue.choose(modelData)
-                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: dev.modelData.connected ? "bluetooth-connected" : "bluetooth"; color: dev.modelData.connected ? Theme.accent : Theme.text }
-                    Txt { x: 40; width: 190; height: 44; text: dev.modelData.name; strong: dev.modelData.connected }
-                    Txt { anchors { right: parent.right; rightMargin: 10 } height: 44; color: Theme.dim; font.pixelSize: Theme.small
-                          text: dev.modelData.pairing ? "Pairing" : dev.modelData.connected ? (dev.modelData.batteryAvailable ? Math.round(dev.modelData.battery * 100) + "%" : "Connected") : dev.modelData.paired ? "Paired" : "New" }
-                }
-            }
+            BlueList { width: 348 }
         }
     }
 
@@ -166,20 +91,7 @@ Item {
         Column {
             spacing: 8
             Head { title: "Sound output" }
-            Txt { visible: Audio.sinks.length === 0; width: 348; height: 60; horizontalAlignment: Text.AlignHCenter; color: Theme.dim; text: "No sound output found" }
-            Repeater {
-                model: ScriptModel { values: Audio.sinks }
-                Pressable {
-                    id: out
-                    required property var modelData
-                    readonly property bool current: modelData === Audio.sink
-                    width: 348; height: 44; label: Audio.label(modelData)
-                    onClicked: Audio.use(modelData)
-                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "volume-2"; color: out.current ? Theme.accent : Theme.text }
-                    Txt { x: 40; width: 264; height: 44; text: Audio.label(out.modelData); strong: out.current }
-                    Icon { visible: out.current; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } name: "check"; color: Theme.accent }
-                }
-            }
+            SoundList { width: 348 }
         }
     }
 

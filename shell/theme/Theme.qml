@@ -36,6 +36,10 @@ Singleton {
     readonly property color track: dark ? white(.12) : black(.08)
     readonly property color raised: dark ? white(.17) : white(.88)
     readonly property color line: dark ? white(.09) : black(.08)
+    // Windows of our own: content lies on a sheet that is nearly solid, because lists and forms must stay easy to read.
+    readonly property color sheet: dark ? hsl(.12, .105, solid ? 1 : .94) : hsl(.20, .985, solid ? 1 : .95)
+    readonly property color sheetCard: dark ? white(.05) : black(.04)
+    readonly property color menu: dark ? hsl(.12, .16, 1) : hsl(.20, .99, 1)
     readonly property color accent: dark ? hsl(.85, .72, 1) : hsl(.70, C.lightAccentL(hue), 1)
     readonly property color accentInk: dark ? "#101014" : "#ffffff"
     readonly property color accentWash: Qt.alpha(accent, dark ? .16 : .14)

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Facts for the Settings app, one "key<TAB>value" per line. Changes nothing.
+case ${1:-about} in
+    about)
+        # shellcheck disable=SC1091
+        . /etc/os-release 2>/dev/null
+        printf 'system\t%s\n' "${PRETTY_NAME:-Linux}"
+        printf 'kernel\t%s\n' "$(uname -r)"
+        printf 'host\t%s\n' "$(uname -n)"
+        printf 'machine\t%s\n' "$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null | grep -viE 'to be filled|default string|system product|o\.e\.m' | paste -sd' ')"
+        printf 'cpu\t%s\n' "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -n1 | sed -E 's/\((R|TM)\)//g; s/ CPU//; s/ @.*//; s/  +/ /g')"
+        printf 'memory\t%s\n' "$(awk '/MemTotal/ { printf "%.1f GB", $2 / 1048576 }' /proc/meminfo)"
+        command -v lspci >/dev/null && lspci | sed -nE 's/^[^ ]+ (VGA|3D|Display)[^:]*: //p' | sed -E 's/ \(rev .*//; s/Corporation //; s/Advanced Micro Devices, Inc\. //' | while read -r g; do printf 'graphics\t%s\n' "$g"; done
+        df -B1 --output=size,avail / | awk 'NR == 2 { printf "disk\t%s %s\n", $1, $2 }'
+        [ -e /iso ] && printf 'live\tyes\n'
+        ;;
+    screens) hyprctl monitors -j 2>/dev/null || echo '[]' ;;
+    layouts)   # code<TAB>name of every keyboard layout; "in:tam" is a variant of "in"
+        f=$(for d in "${XKB_CONFIG_ROOT:-}" /run/current-system/sw/share/X11/xkb /usr/share/X11/xkb; do [ -f "$d/rules/base.lst" ] && { echo "$d/rules/base.lst"; break; }; done)
+        [ -n "$f" ] && awk '/^!/ { part = $2; next } NF && part == "layout" { c = $1; $1 = ""; sub(/^ /, ""); print c "\t" $0 }
+            NF && part == "variant" { v = $1; l = $2; sub(/:$/, "", l); $1 = $2 = ""; sub(/^ +/, ""); print l ":" v "\t" $0 }' "$f" ;;
+    pictures)  # pictures for the wallpaper page, newest first
+        d=$(xdg-user-dir PICTURES 2>/dev/null)
+        [ -d "$d" ] && [ "$d" != "$HOME" ] && find "$d" -maxdepth 3 -not -path '*/.*' \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -size +40k -printf '%T@\t%p\n' 2>/dev/null | sort -rn | cut -f2 | head -n 60 ;;
+esac
+exit 0

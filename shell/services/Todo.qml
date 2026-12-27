@@ -13,7 +13,9 @@ Singleton {
     FileView {
         path: Config.dataDir + "/todo.json"
         blockLoading: true; printErrors: false
-        onAdapterUpdated: writeAdapter()
+        property bool ready: false             // as in Prefs.qml: never write before the file was read
+        Component.onCompleted: { waitForJob(); ready = true; }
+        onAdapterUpdated: if (ready) writeAdapter()
         JsonAdapter { id: data; property var items: [] }
     }
 }

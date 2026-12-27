@@ -1,5 +1,6 @@
 import QtQuick
 import qs.theme
+import qs.services
 
 // Shared behaviour of everything you can press: hover, press spring, keyboard and focus ring.
 Rectangle {
@@ -13,6 +14,9 @@ Rectangle {
     signal rightClicked()
     signal middleClicked()     // only when area.acceptedButtons has the middle button
     property string label      // spoken name for screen readers
+    property string tip        // in the bar: words that appear above it when the mouse rests on it
+    onHoveredChanged: if (tip) { if (hovered) Tips.over(root); else Tips.leave(root); }
+    Component.onDestruction: if (tip) Tips.leave(root)
 
     activeFocusOnTab: enabled
     opacity: enabled ? 1 : .45

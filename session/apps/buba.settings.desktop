@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System settings
+Comment=Wi-Fi, look, screen, sound, power and more
+Keywords=preferences;control;wallpaper;theme;wifi;bluetooth;display;keyboard;
+Exec=buba settings
+Icon=buba.settings
+Categories=Settings;DesktopSettings;
+OnlyShowIn=Hyprland;
+StartupWMClass=buba.settings
+Actions=wifi;look;
+
+[Desktop Action wifi]
+Name=Wi-Fi and network
+Exec=buba settings network
+
+[Desktop Action look]
+Name=Look and wallpaper
+Exec=buba settings look

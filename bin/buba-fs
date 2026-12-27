@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# The disk work of the Files app. `buba-fs copy|move FOLDER WAY FILE...` and so on, see the end of the file.
+# Nothing is deleted for good except by `empty`, which the app asks about twice. What gets replaced goes to the bin.
+set -u
+export LC_ALL=C.UTF-8
+fail() { printf 'E %s\n' "$*"; exit 1; }
+part=       # what this run is writing right now
+child=
+stop() { [ -z "$child" ] || kill "$child" 2>/dev/null; wait 2>/dev/null; [ -z "$part" ] || rm -rf -- "$part"; exit 130; }
+
+free_name() {   # free_name FOLDER NAME: NAME, or "NAME (2)" and so on
+    local dir=$1 name=$2 stem end="" n=2
+    [ -e "$dir/$name" ] || [ -L "$dir/$name" ] || { printf %s "$name"; return; }
+    stem=$name
+    if [ ! -d "$dir/$name" ]; then case $name in
+        ?*.tar.*) end=.tar.${name##*.}; stem=${name%"$end"} ;;
+        ?*.*) end=.${name##*.}; stem=${name%"$end"} ;;
+    esac; fi
+    while [ -e "$dir/$stem ($n)$end" ] || [ -L "$dir/$stem ($n)$end" ]; do n=$((n + 1)); done
+    printf %s "$stem ($n)$end"
+}
+bytes() { du -sB1 --apparent-size -- "$1" 2>/dev/null | cut -f1; }
+
+# transfer copy|move|drop FOLDER keep|replace|skip FILE...   Prints "P <percent> <name>" while it works, then "D <count>".
+transfer() {
+    local job=$1 dir way src name to total=0 done_=0 size n=0 now
+    dir=$(realpath -- "$2") || fail "The folder is gone."
+    way=$3
+    shift 3
+    # Dropped with the mouse: move on the same disk, copy to another one, as Windows does.
+    if [ "$job" = drop ]; then if [ "$(stat -c %d -- "$1")" = "$(stat -c %d -- "$dir")" ]; then job=move; else job=copy; fi; fi
+    [ -d "$dir" ] || fail "The folder is gone."
+    [ -w "$dir" ] || fail "This place is read-only."
+    trap stop TERM INT HUP
+    for src; do size=$(bytes "$src"); total=$((total + ${size:-0})); done
+    if [ "$job" = copy ] && [ "$total" -gt "$(($(stat -f -c '%a * %S' -- "$dir")))" ]; then fail "There is not enough space."; fi
+    for src; do
+        [ -e "$src" ] || [ -L "$src" ] || fail "$(basename -- "$src") is gone."
+        src=$(realpath -s -- "$src")
+        name=${src##*/}
+        case $dir/ in "$src"/*) fail "$name cannot go into itself." ;; esac
+        if [ "${src%/*}" = "$dir" ] || { [ -z "${src%/*}" ] && [ "$dir" = / ]; }; then
+            [ "$job" = copy ] || continue          # moved to where it is already
+            to=$(free_name "$dir" "$name")
+        elif [ -e "$dir/$name" ] || [ -L "$dir/$name" ]; then
+            case $way in
+                skip) continue ;;
+                replace) gio trash -- "$dir/$name" 2>/dev/null || fail "$name could not be replaced."; to=$name ;;
+                *) to=$(free_name "$dir" "$name") ;;
+            esac
+        else
+            to=$name
+        fi
+        printf 'P %d %s\n' $((total ? 100 * done_ / total : 0)) "$name"
+        size=$(bytes "$src")
+        if [ "$job" = move ] && mv -nT --no-copy -- "$src" "$dir/$to" 2>/dev/null && [ ! -e "$src" ]; then :   # same disk
+        else
+            part=$dir/$to
+            # Owner and permissions are left out: a FAT or exFAT stick cannot hold them, and cp would call that a failure.
+            cp -rPT --preserve=timestamps --reflink=auto -- "$src" "$part" 2>/tmp/buba-fs-$$ &
+            child=$!
+            while kill -0 $child 2>/dev/null; do
+                sleep .4
+                now=$(bytes "$part")
+                printf 'P %d %s\n' $((total ? 100 * (done_ + ${now:-0}) / total : 0)) "$name"
+            done
+            if ! wait $child; then
+                rm -rf -- "$part"
+                src=$(sed -n '1s/.*: //p' /tmp/buba-fs-$$)
+                rm -f /tmp/buba-fs-$$
+                fail "$name: ${src:-could not be copied}."
+            fi
+            rm -f /tmp/buba-fs-$$
+            child=''
+            part=''
+            [ "$job" = copy ] || rm -rf -- "$src"      # a move to another disk: the copy is complete, so the original goes
+        fi
+        done_=$((done_ + ${size:-0})) n=$((n + 1))
+        printf 'N %s\n' "$dir/$to"                      # the new path, so that the app can select it
+    done
+    printf 'D %d\n' $n
+}
+
+bin_list() {   # name, original path and date of everything in the bin, separated by tabs
+    local dir=${XDG_DATA_HOME:-$HOME/.local/share}/Trash f path date
+    for f in "$dir"/info/*.trashinfo; do
+        [ -f "$f" ] || continue
+        path=$(sed -n 's/^Path=//p' "$f" | head -n1)
+        date=$(sed -n 's/^DeletionDate=//p' "$f" | head -n1)
+        f=${f##*/}; f=${f%.trashinfo}
+        [ -e "$dir/files/$f" ] || [ -L "$dir/files/$f" ] || continue
+        printf '%s\t%s\t%s\t%s\t%s\n' "$f" "$path" "$date" "$([ -d "$dir/files/$f" ] && echo d || echo f)" "$(stat -c %s -- "$dir/files/$f")"
+    done
+}
+bin_restore() {
+    local dir=${XDG_DATA_HOME:-$HOME/.local/share}/Trash name path n=0
+    for name; do
+        path=$(sed -n 's/^Path=//p' "$dir/info/$name.trashinfo" | head -n1)
+        path=$(printf '%b' "${path//%/\\x}")
+        [ -n "$path" ] || fail "The bin does not know where $name came from."
+        [ ! -e "$path" ] || path=${path%/*}/$(free_name "${path%/*}" "${path##*/}")
+        { mkdir -p -- "${path%/*}" && mv -nT -- "$dir/files/$name" "$path"; } 2>/dev/null || fail "$name could not be put back."
+        rm -f -- "$dir/info/$name.trashinfo"
+        n=$((n + 1))
+        printf 'N %s\n' "$path"
+    done
+    printf 'D %d\n' $n
+}
+
+app_file() {   # app_file ID: path of its .desktop file
+    local d
+    while IFS= read -r -d : d; do [ -f "$d/applications/$1.desktop" ] && { printf %s "$d/applications/$1.desktop"; return; }; done <<<"${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:"
+    return 1
+}
+
+c=${1:-}
+[ $# -eq 0 ] || shift
+case $c in
+    copy | move | drop) transfer "$c" "$@" ;;
+    conflicts) dir=$1; shift; for f; do f=${f%/}; { [ -e "$dir/${f##*/}" ] && [ "${f%/*}" != "${dir%/}" ]; } && printf '%s\n' "${f##*/}"; done; exit 0 ;;
+    trash) for f; do gio trash -- "$f" 2>/dev/null || fail "${f##*/} cannot go to the bin. This disk may have none, or is read-only."; done; printf 'D %d\n' $# ;;
+    bin) bin_list ;;
+    restore) bin_restore "$@" ;;
+    empty)   # the only place here that deletes for good. `gio trash --empty` would need a background service that may be missing.
+        dir=${XDG_DATA_HOME:-$HOME/.local/share}/Trash
+        [ -d "$dir/files" ] && [ ! -L "$dir/files" ] && [ ! -L "$dir" ] || { echo "D 0"; exit 0; }
+        find "$dir/files" -type d ! -perm -u+w -exec chmod u+w {} + 2>/dev/null
+        find "$dir/files" "$dir/info" -mindepth 1 -delete 2>/dev/null || fail "Some files in the bin could not be deleted."
+        echo "D 0" ;;
+    folder) dir=$1; name=$(free_name "$dir" "${2:-New folder}"); mkdir -- "$dir/$name" 2>/dev/null || fail "This place is read-only."; printf 'N %s\nD 1\n' "$dir/$name" ;;
+    file) dir=$1; name=$(free_name "$dir" "${2:-New text.txt}"); : 2>/dev/null >"$dir/$name" || fail "This place is read-only."; printf 'N %s\nD 1\n' "$dir/$name" ;;
+    rename) to=${1%/*}/$2; [ ! -e "$to" ] || [ "$1" -ef "$to" ] || fail "There is already something with this name."; mv -T -- "$1" "$to" 2>/dev/null || fail "It could not be renamed."; printf 'N %s\nD 1\n' "$to" ;;
+    place)   # writable, free and total bytes of a folder's disk
+        [ -d "$1" ] || { echo "gone"; exit 0; }
+        if [ -w "$1" ]; then w=yes; else w=no; fi
+        stat -f -c "$w %a %b %S" -- "$1" ;;
+    drives) lsblk -Jb -o PATH,LABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,MODEL,PARTTYPE,PARTLABEL,TRAN 2>/dev/null ;;
+    mount) out=$(udisksctl mount -b "$1" 2>&1) || fail "$(case $out in *BitLocker*) echo "This drive is locked by BitLocker." ;; *NotAuthorized*) echo "This needs an administrator." ;; *) echo "This drive could not be opened." ;; esac)"
+        out=${out#* at }; printf 'N %s\nD 1\n' "${out%.}" ;;
+    eject) sync; udisksctl unmount -b "$1" >/dev/null 2>&1 || fail "Something still uses this drive. Close its files and try again."
+        [ "${2:-}" != off ] || udisksctl power-off -b "$1" >/dev/null 2>&1; echo "D 1" ;;
+    search)   # search FOLDER WORDS yes|no(hidden)
+        q=$(printf '%s' "$2" | sed 's/[][*?\\]/\\&/g')
+        skip=(-name node_modules -o -name __pycache__)
+        [ "${3:-no}" = yes ] || skip+=(-o -name '.*')
+        timeout 20 find "$1" -mindepth 1 \( "${skip[@]}" \) -prune -o -iname "*$q*" -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null | head -n 500 ;;
+    info)    # everything the properties window shows about one or more files
+        n=0 b=0
+        for f; do s=$(bytes "$f"); b=$((b + ${s:-0})); n=$((n + $(find "$f" 2>/dev/null | wc -l))); done
+        printf 'size\t%s\ncount\t%s\n' "$b" "$n"
+        [ $# -ne 1 ] || { printf 'type\t%s\n' "$(gio info -a standard::content-type -- "$1" 2>/dev/null | sed -n 's/.*content-type: //p')"; stat -c $'mode\t%A\nowner\t%U\ntime\t%Y' -- "$1"; [ ! -L "$1" ] || printf 'link\t%s\n' "$(readlink -- "$1")"; } ;;
+    apps)    # programs that can open this file, the usual one first
+        type=$(gio info -a standard::content-type -- "$1" 2>/dev/null | sed -n 's/.*content-type: //p')
+        gio mime "$type" 2>/dev/null | grep -oE '[^[:space:]]+\.desktop' | awk '!seen[$0]++' | sed 's/\.desktop$//' ;;
+    open) id=$1; shift; f=$(app_file "$id") || fail "This program is gone."; exec gio launch "$f" "$@" ;;
+    launch) gio open -- "$1" 2>/dev/null || fail "No program here can open ${1##*/}. Try Open with." ;;
+    default) type=$(gio info -a standard::content-type -- "$2" 2>/dev/null | sed -n 's/.*content-type: //p'); gio mime "$type" "$1.desktop" >/dev/null ;;
+    *) echo "buba-fs copy|move FOLDER keep|replace|skip FILE..., conflicts, trash, bin, restore, empty, folder, file, rename, place, drives, mount, eject, search, info, apps, open, launch, default"; exit 2 ;;
+esac

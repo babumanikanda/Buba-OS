@@ -6,6 +6,8 @@ Item {
     id: root
     property real radius: Theme.rSmall
     property real spread: 36
+    property color tintA: Theme.tintA     // menus and dialogs inside a window use a solid tint: nothing blurs behind them there
+    property color tintB: Theme.tintB
     default property alias content: body.data
 
     ShaderEffect {
@@ -14,8 +16,8 @@ Item {
         readonly property real pad: root.spread
         readonly property real shadow: Theme.shadow
         readonly property size size: Qt.size(width, height)
-        readonly property color tintA: Theme.tintA
-        readonly property color tintB: Theme.tintB
+        readonly property color tintA: root.tintA
+        readonly property color tintB: root.tintB
         readonly property color rimA: Theme.rimA
         readonly property color rimB: Theme.rimB
         fragmentShader: "glass.frag.qsb"
