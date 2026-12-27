@@ -62,7 +62,8 @@ apply_look() {
     local dark dir
     dark=$(json "$STATE/state.json" dark true)
     # Our title bar has the window buttons. The ones that GTK programs draw would be a second set, and "minimise" would do nothing.
-    [ -z "${BUBA_HYPRBARS:-}" ] || gsettings set org.gnome.desktop.wm.preferences button-layout ':' 2>/dev/null
+    if [ -s "$SAFE" ]; then gsettings set org.gnome.desktop.wm.preferences button-layout ':close' 2>/dev/null       # no title bars there
+    elif [ -n "${BUBA_HYPRBARS:-}" ]; then gsettings set org.gnome.desktop.wm.preferences button-layout ':' 2>/dev/null; fi
     if [ "$dark" = true ]; then gsettings set $IFACE color-scheme prefer-dark; else gsettings set $IFACE color-scheme prefer-light; fi 2>/dev/null
     for dir in "$HOME/.local/share" /usr/share /run/current-system/sw/share; do
         if [ -d "$dir/themes/adw-gtk3" ]; then
@@ -128,6 +129,7 @@ cmd_safe() {
     local want=${1:-toggle}
     if [ "$want" = toggle ]; then if [ -s "$SAFE" ]; then want=off; else want=on; fi; fi
     if [ "$want" = on ]; then echo 1 >"$SAFE"; else : >"$SAFE"; fi
+    apply_look
     hyprctl reload >/dev/null
     cmd_restart
     say "Safe mode is $want"

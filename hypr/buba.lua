@@ -176,9 +176,10 @@ local function color(s, l, alpha)
 end
 
 -- The title bar is the plugin hyprbars. Hyprland loads it after the first reading of this file and then reads the file again.
+-- Safe mode goes without it: a plugin runs inside Hyprland, so an error in it could end the whole session.
 local plugin = os.getenv("BUBA_HYPRBARS") or ""
-if plugin ~= "" then hl.plugin.load(plugin) end
-local bars = hl.plugin.hyprbars
+if plugin ~= "" and not safe then hl.plugin.load(plugin) end
+local bars = not safe and hl.plugin.hyprbars
 if bars then
     local ink = dark and "rgba(f6f6f8ff)" or "rgba(16161aff)"
     local solid = blur == "off" and 1 or dark and 0.80 or 0.88

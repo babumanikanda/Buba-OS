@@ -214,7 +214,7 @@ one, press `e` on a line there, add the word `nomodeset` at the end of the line 
 
 **The desktop misbehaves.**
 
-1. `Super+Shift+B`: safe mode, no blur and no animations.
+1. `Super+Shift+B`: safe mode, no blur, no animations and no title bars (Super+Q closes a window).
 2. `Super+Shift+E`: leave the session. With "Desktop only" you can then choose your old desktop.
 3. "Desktop only": `Ctrl+Alt+F3`, log in, then `~/.local/bin/buba restore` puts the replaced configs back.
 

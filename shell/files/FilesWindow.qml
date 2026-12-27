@@ -109,6 +109,7 @@ AppWindow {
     property int anchor: -1               // where a range starts
     readonly property var chosen: ordered.filter(r => picked[r.path])
     function choose(paths) { const p = {}; paths.forEach(x => p[x] = true); picked = p; if (paths.length) { cursor = ordered.findIndex(r => r.path === paths[0]); anchor = cursor; view.item?.reveal(cursor); } }
+    function all() { const p = {}; ordered.forEach(r => p[r.path] = true); picked = p; }      // without moving the view
     function press(i, mods) {
         const r = ordered[i];
         if (!r) return;
@@ -207,7 +208,7 @@ AppWindow {
             { icon: "clipboard-paste", text: "Paste", hint: "Ctrl V", off: !canWrite, run: () => paste() },
             line,
             { icon: Prefs.filesHidden ? "eye-off" : "eye", text: Prefs.filesHidden ? "Hide hidden files" : "Show hidden files", hint: "Ctrl H", run: () => Prefs.filesHidden = !Prefs.filesHidden },
-            { icon: "circle-check", text: "Select all", hint: "Ctrl A", off: !rows.length, run: () => choose(ordered.map(r => r.path)) },
+            { icon: "circle-check", text: "Select all", hint: "Ctrl A", off: !rows.length, run: all },
             { icon: "terminal", text: "Open terminal here", run: () => terminal(path) },
             line,
             { icon: "info", text: "Properties", run: () => about.show([row(Kinds.base(path), path, true, 0, 0)]) }
@@ -360,7 +361,7 @@ AppWindow {
             else if (e.key === Qt.Key_F5) { gather.restart(); look(); Places.refresh(); }
             else if (e.key === Qt.Key_Escape) win.choose([]);
             else if (e.key === Qt.Key_Menu) { const p = board.mapToItem(win.overlay, 40, 40); if (win.chosen.length) win.menuFor(p.x, p.y); else win.menuHere(p.x, p.y); }
-            else if (ctrl && e.key === Qt.Key_A) win.choose(win.ordered.map(r => r.path));
+            else if (ctrl && e.key === Qt.Key_A) win.all();
             else if (ctrl && e.key === Qt.Key_C) win.hold(false);
             else if (ctrl && e.key === Qt.Key_X) { if (win.canWrite) win.hold(true); }
             else if (ctrl && e.key === Qt.Key_V) { if (win.canWrite) win.paste(); }
