@@ -1,6 +1,6 @@
 # How to make a release
 
-1. Push the change. **Build ISO** on the Actions page makes the image.
+1. Push the change. **Build ISO** on the Actions page makes the image and starts it as a USB stick in virtual machines.
 2. Download it, start it, and test an installation. Only a tested image gets released.
 3. Bring `docs/release-notes.md` up to date: what was tested, on which laptops, known limits. The words between `@` signs are
    filled in by the release itself.

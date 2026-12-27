@@ -21,18 +21,24 @@ Built on [NixOS](https://nixos.org), [Hyprland](https://hypr.land) and [Quickshe
 
 ## What you get
 
+- **Files.** Our own file manager: folders, USB sticks and Windows drives, search, thumbnails, drag and drop, a bin with "Put back".
+- **Settings.** Wi-Fi, Bluetooth, theme and wallpaper, windows, screen, sound, power, keyboard layouts and more in one place.
+- **Windows with buttons.** Every window has minimise, maximise and close. Let windows share the screen side by side, or lie free on
+  top of each other.
 - **One pill that grows.** The button in the middle of the bar opens into the home panel, launcher, clipboard history or power menu.
-- **A launcher that also does sums.** Press Super and type an app, a file name or `12*3.5`.
+- **A launcher that also does sums.** Press Super and type an app, a file name, a setting or `12*3.5`.
 - **Quick settings.** Wi-Fi, Bluetooth, sound, brightness, night light and power mode in one place.
 - **One look everywhere.** Light and dark theme, an accent colour taken from your wallpaper, and matching lock screen, login screen
   and boot splash.
-- **Everyday apps included.** Firefox, files, terminal, text editor, calculator, picture and video viewer.
+- **Everyday apps included.** Firefox, terminal, text editor, calculator, picture and video viewer.
 - **Ways back.** Safe mode without effects, and older versions of the system in the boot menu.
 - **No telemetry.** The Buba OS desktop collects nothing and sends nothing. Firefox has its own privacy settings.
 
 | Desktop | Launcher |
 |---|---|
 | ![Desktop with the floating bar](docs/desktop.png) | ![Launcher with a list of apps](docs/launcher.png) |
+| **Files** | **Settings** |
+| ![Files with folders and a USB stick in the sidebar](docs/files.png) | ![Settings, page Look and wallpaper](docs/settings.png) |
 | **Quick settings** | **Lock screen** |
 | ![Quick settings on the sea wallpaper](docs/quick-settings.png) | ![Lock screen with a large clock](docs/lock.png) |
 
@@ -72,8 +78,10 @@ must be smaller than 2 GB.
 
 The live system starts by itself and installs nothing. Choose one way:
 
-- **With a USB stick** of 8 GB or more: write the `.iso` to it with balenaEtcher or Rufus ("DD image" when it asks). **This erases the
-  stick.** Restart, open the boot menu (often F12, F9 or Esc) and choose the stick.
+- **With a USB stick** of 8 GB or more: write the `.iso` to it with [balenaEtcher](https://etcher.balena.io) or
+  [Rufus](https://rufus.ie) (both of its modes work). **This erases the stick.** With [Ventoy](https://www.ventoy.net) copy the `.iso`
+  to the stick. Then restart, open the boot menu (often F12, F9 or Esc) and choose the stick, if there are two lines the one with
+  "UEFI". If Windows offers to format the stick, choose Cancel. It does not start? [Look here](#when-something-breaks).
 - **Without one:** follow the next section.
 
 ### No USB stick
@@ -179,8 +187,9 @@ Super is the Windows key.
 | Super+A | Quick settings |
 | Super+H | Home panel: player, timer, to-do, calendar, notifications |
 | Super+Esc | Power menu |
-| Super+Enter, E, B | Terminal, files, browser |
-| Super+Q, F, T | Close, full screen, float |
+| Super+Enter, E, B, I | Terminal, files, browser, settings |
+| Super+Q, M, N | Close, maximise, minimise |
+| Super+F, T | Full screen, free window or side by side |
 | Super+arrows, Super+Shift+arrows | Move focus, move window |
 | Super+1..9, Super+Shift+1..9 | Go to workspace, send window there |
 | Super+L | Lock |
@@ -190,6 +199,14 @@ Super is the Windows key.
 | Super+Shift+B | Safe mode on or off |
 
 ## When something breaks
+
+**The USB stick does not start.**
+
+- Version 1.0-beta could not start from a stick at all. Use 1.1 or later.
+- *The stick is not in the boot menu, or "Secure Boot violation":* switch Secure Boot off in the firmware settings (BIOS). Save the
+  BitLocker key first. Some laptops also need "USB boot" switched on there.
+- *"could not read the rest of itself from the USB stick":* plug the stick straight into the computer, try another port, or write it
+  again.
 
 **The screen stays black at the start.** In the live menu choose the line that ends in "without the NVIDIA driver". If that does not
 help: Options, "No modesetting", then the first line. The installed system has the first choice in its own menu too. For the second
@@ -210,15 +227,17 @@ The shell restarts by itself after a crash. After three crashes in a minute it s
 - With an external screen connected, the laptop's own screen stays on when you close the lid.
 - Bluetooth devices that ask for a code cannot be paired yet.
 - There is no printing.
+- Windows drives open read-only on purpose. Phones and network folders open in a second program, "Phones and network folders".
 
 Something else wrong? [Report it](https://github.com/babumanikanda/Buba-OS/issues/new?template=bug_report.yml), with your laptop's model.
 
 ## Settings
 
-`~/.config/buba/config.json`: name, terminal, browser, keyboard layout, screen scale, clock format, battery limits.
-Name, clock and battery limits apply at once. Terminal, keyboard and scale need `hyprctl reload`. `"scale"` is `"auto"` or a number
-such as `1.25`.
-Your own Hyprland lines go in `~/.config/buba/user.lua`.
+Open **Settings** with Super+I, or from the bar. It saves into two small files that you can also edit yourself:
+`~/.config/buba/config.json` (programs, keyboard, screen scale, clock, times and battery limits) and `~/.local/state/buba/state.json`
+(theme, wallpaper, window style). Your own Hyprland lines go in `~/.config/buba/user.lua`.
+
+A keyboard layout with a variant is written with a colon: `"keyboard": "us,in:tamilnet"` is English and Tamil. Alt+Shift changes between them.
 
 ## For developers
 
@@ -229,12 +248,15 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 |---|---|
 | `hypr/` | compositor, idle and lock config |
 | `shell/theme`, `shell/kit` | colours, springs, glass shader, buttons, tiles, sliders |
+| `shell/files.qml`, `shell/files`, `bin/buba-fs` | the Files app, and the script that does its disk work |
+| `shell/settings.qml`, `shell/settings` | the Settings app, one file per page |
 | `shell/bar`, `shell/pill`, `shell/panels`, `shell/services` | what you see, and the data behind it |
 | `bin/buba` | start, stop, safe mode, restore, doctor |
 | `systemd/`, `session/` | user services and the login screen entry |
 | `login/` | SDDM theme and boot splash |
 | `flake.nix`, `nixos/` | the bootable system and its disk installer |
 | `tests/run.sh` | checks that need no desktop |
+| `tests/usb.sh` | starts an ISO as a USB stick in a virtual machine |
 | `tools/` | the Windows check, the release script, scripts that made the wallpapers and the icon file |
 
 </details>
@@ -242,6 +264,8 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a problem or send a change.
 - `tests/run.sh` runs the checks that need no desktop.
 - `qs -p shell/test.qml` opens the kit test page.
+- `tests/usb.sh FILE.iso raw` (or `copied`, `other`, `ventoy`) checks that an ISO starts from a stick written that way. The Build ISO
+  workflow runs it for every image.
 - After editing `shell/kit/glass.frag`, rebuild it with
   `qsb --glsl "300 es,120,150" --hlsl 50 --msl 12 -o glass.frag.qsb glass.frag`.
 - [docs/RELEASE.md](docs/RELEASE.md) explains how a release is made.

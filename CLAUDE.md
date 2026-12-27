@@ -34,6 +34,20 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 - The installer copies the source with its executable bits. Without them the first rebuild gives a desktop that cannot start.
 - Never save a path into the package: it changes with every update. Built-in wallpapers are saved by name (`Config.picture`).
 
+- GRUB counts `[ ]` as true, so NixOS passes an empty `findiso=` when there is no path. `find-iso.sh` must treat that as "started from a
+  stick" (v1.0-beta did not, and no stick could start). It runs on every start and recognises our image by `buba-system.txt`, not only by
+  its label. `/iso` has the type `auto`, because Rufus copies the files to FAT32. `ventoy.dat` keeps Ventoy from changing the initrd.
+- Hyprland cannot minimise and ignores programs that ask for it. A minimised window waits on `special:minimized` (`buba.lua`), and every
+  window gets the title bar of the plugin hyprbars. `buba sync` hides the buttons that GTK programs draw. Our own apps have
+  `kit/WinButtons.qml` and no title bar. Hyprland also tells every window that it is maximised, so a window cannot know its state.
+- Files and Settings are processes of their own (`buba files`, `buba settings`), so a crash there does not take the bar with it. Each is one
+  process for all its windows; a second start talks to it with `qs ipc`.
+- Several processes write `state.json` and `config.json`. Each loads the file first (`waitForJob`) and never writes before that, or the
+  defaults replace everything that was saved.
+- In QML a change handler can run before the properties that depend on the same change. Look at the changed property itself there.
+- A callback that waits for an answer must not live in a delegate: a refreshed list destroys it.
+- Files deletes only through the bin, and `buba-fs empty` is the one command that deletes for good. Tests: `tests/files.sh`.
+
 ## Release
 
 - `docs/RELEASE.md` has the steps. `.github/workflows/release.yml` publishes a tested Build ISO run and never builds, so the released
@@ -44,6 +58,9 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 
 ## Testing
 
+- `tests/usb.sh ISO WAY` starts an unchanged ISO as a USB stick and waits for the desktop. Build ISO runs it for every image.
 - `tests/run.sh` needs no desktop. `tests/windows-check.ps1` needs PowerShell and uses stand-ins for the Windows commands.
 - Both GRUB codes in the README ran in the GRUB of Grub2Win 3.0.5.6 in a VM. The Windows program itself was never run.
+- The QML apps run in a headless sway too, with a software GL driver, which is much faster than a VM. Hyprland itself needs a VM; with
+  `-device virtio-vga-gl -display sdl,gl=on` inside that sway it is quick enough to click through.
 - In a slow VM set `QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=60000`; otherwise Qt redraws forever, because frames take over 100 ms.

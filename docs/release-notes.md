@@ -2,6 +2,16 @@ Buba OS is a Linux system with a floating glass desktop, based on NixOS and Hypr
 
 > **This is a beta.** It has run in virtual machines only, not yet on a real laptop. Back up your files before you install.
 
+## New in this version
+
+- **USB sticks start again.** 1.0-beta stopped with "could not find the file" on every stick. Now sticks written with balenaEtcher,
+  Rufus (both modes) and Ventoy start, with UEFI and with the older BIOS.
+- **Files**, our own file manager, with USB sticks, search, thumbnails, drag and drop and a bin
+- **Settings**, with ten pages from Wi-Fi to keyboard layouts
+- **Minimise, maximise and close** on every window, on the right or on the left, and free windows next to the side by side style
+- Pinned programs, tooltips and menus in the bar, a welcome panel, a new boot menu, and a terminal in the same look
+- Documents, Downloads and the other usual folders are there from the start
+
 ## Download
 
 A file on GitHub must be smaller than 2 GB, so the ISO comes in two parts.
@@ -21,7 +31,8 @@ The same ISO in one piece is a GitHub package. With [ORAS](https://oras.land) in
 - Glass bar, and one pill that grows into a home panel, launcher, clipboard history and power menu
 - Quick settings, notifications, lock screen, matching login screen and boot splash
 - Light and dark theme with an accent colour taken from the wallpaper
-- Firefox, files, terminal, text editor, calculator, picture and video viewer
+- Files and Settings, made for this desktop
+- Firefox, terminal, text editor, calculator, picture and video viewer
 - An installer that formats one empty partition you choose, and leaves the partition table and the EFI partition alone
 
 ## What it needs
@@ -30,7 +41,7 @@ A 64-bit PC with UEFI, 4 GB of memory, 30 GB of empty disk space to install, and
 
 ## What was tested
 
-In virtual machines: starting the ISO file through the boot menu of Grub2Win 3.0.5.6 from a disk with an old MBR partition table, installing to a second partition of such a disk, starting the installed system through the same menu and logging in. The other partition and the partition table were identical before and after.
+In virtual machines: starting the ISO from a USB stick written in four ways (raw, files copied to FAT32, another stick name, Ventoy), with UEFI and with BIOS. For 1.0-beta, and not repeated since: starting the ISO file through the boot menu of Grub2Win 3.0.5.6 from a disk with an old MBR partition table, installing to a second partition of such a disk, starting the installed system through the same menu and logging in. The other partition and the partition table were identical before and after.
 
 ## Known limits
 
