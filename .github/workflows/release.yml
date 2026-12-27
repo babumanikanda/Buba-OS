@@ -12,8 +12,7 @@ on:
         required: true
         type: string
       run:
-        description: "Number of the tested Build ISO run"
-        default: "51938305992"
+        description: "Number of the tested Build ISO run (the last part of its address)"
         required: true
         type: string
 

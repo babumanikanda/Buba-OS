@@ -77,7 +77,10 @@ in {
   time.hardwareClockInLocalTime = true;    # Windows keeps the clock this way
   i18n.defaultLocale = lib.mkDefault "en_IN";
   fonts.packages = with pkgs; [ inter jetbrains-mono noto-fonts noto-fonts-color-emoji ];
-  fonts.fontconfig.defaultFonts = { sansSerif = [ "Inter" "Noto Sans" ]; monospace = [ "JetBrains Mono" "Noto Sans Mono" ]; };
+  # Inter has no Indian scripts. Without the names here fontconfig takes a serif font for Tamil.
+  fonts.fontconfig.defaultFonts =
+    let indian = map (s: "Noto Sans ${s}") [ "Tamil" "Devanagari" "Malayalam" "Telugu" "Kannada" "Bengali" "Gujarati" "Gurmukhi" "Oriya" ]; in
+    { sansSerif = [ "Inter" "Noto Sans" ] ++ indian; monospace = [ "JetBrains Mono" "Noto Sans Mono" ] ++ indian; };
   environment.etc."xdg/foot/foot.ini".source = ../config/foot.ini;
 
   # What a double click in Files opens. GTK's `gio` reads this list too.
@@ -97,10 +100,20 @@ in {
     adw-gtk3 papirus-icon-theme adwaita-icon-theme kdePackages.qtsvg kdePackages.qtimageformats
     glib     # `gio`, for the bin and for opening files
     git pciutils usbutils
-    # Our own Files is the file manager. This one stays for what ours cannot do yet: phones and network folders.
-    (lib.hiPrio (runCommand "nautilus-entry" { } ''
-      mkdir -p $out/share/applications
-      sed -e '/^Name\[/d' -e 's/^Name=Files$/Name=Phones and network folders/' ${nautilus}/share/applications/org.gnome.Nautilus.desktop >$out/share/applications/org.gnome.Nautilus.desktop
+    # Names that say what a program does, and no lines in the launcher for things nobody opens by hand.
+    # Our own Files is the file manager; Nautilus stays for what ours cannot do yet.
+    (lib.hiPrio (runCommand "launcher-names" { } ''
+      out=$out/share/applications
+      mkdir -p $out
+      called() { sed -e '/^Name\[/d' -e "0,/^Name=.*/s//Name=$2/" "$1" >"$out/$(basename "$1")"; }
+      hidden() { sed -e 's/^\[Desktop Entry\]$/&\nNoDisplay=true/' "$1" >"$out/$(basename "$1")"; }
+      called ${nautilus}/share/applications/org.gnome.Nautilus.desktop "Phones and network folders"
+      called ${foot}/share/applications/foot.desktop "Terminal"
+      called ${mpv}/share/applications/mpv.desktop "Video and music player"
+      called ${file-roller}/share/applications/org.gnome.FileRoller.desktop "Archives"
+      hidden ${foot}/share/applications/footclient.desktop
+      hidden ${foot}/share/applications/foot-server.desktop
+      hidden ${networkmanagerapplet}/share/applications/nm-connection-editor.desktop
     ''))
   ];
   environment.sessionVariables.NIXOS_OZONE_WL = "1";

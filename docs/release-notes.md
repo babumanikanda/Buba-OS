@@ -41,7 +41,7 @@ A 64-bit PC with UEFI, 4 GB of memory, 30 GB of empty disk space to install, and
 
 ## What was tested
 
-In virtual machines: starting the ISO from a USB stick written in four ways (raw, files copied to FAT32, another stick name, Ventoy), with UEFI and with BIOS. For 1.0-beta, and not repeated since: starting the ISO file through the boot menu of Grub2Win 3.0.5.6 from a disk with an old MBR partition table, installing to a second partition of such a disk, starting the installed system through the same menu and logging in. The other partition and the partition table were identical before and after.
+In virtual machines: starting the ISO from a USB stick written in four ways (raw, files copied to FAT32, another stick name, Ventoy 1.1.12), with UEFI and with BIOS; starting the ISO file from an NTFS drive with the GRUB code of the README; installing to an empty partition next to an EFI and an NTFS partition, starting the installed system with the GRUB code of the README and logging in. The other partitions and the partition table were identical before and after. The Windows program of Grub2Win itself was not run. No real laptop was used.
 
 ## Known limits
 

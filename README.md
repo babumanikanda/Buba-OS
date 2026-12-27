@@ -36,13 +36,13 @@ Built on [NixOS](https://nixos.org), [Hyprland](https://hypr.land) and [Quickshe
 
 | Desktop | Launcher |
 |---|---|
-| ![Desktop with the floating bar](docs/desktop.png) | ![Launcher with a list of apps](docs/launcher.png) |
+| ![Files and a terminal side by side, above the floating bar](docs/desktop.png) | ![Launcher with a list of apps](docs/launcher.png) |
 | **Files** | **Settings** |
-| ![Files with folders and a USB stick in the sidebar](docs/files.png) | ![Settings, page Look and wallpaper](docs/settings.png) |
+| ![Files with a folder of documents and a USB stick in the sidebar](docs/files.png) | ![Settings, page Look and wallpaper](docs/settings.png) |
 | **Quick settings** | **Lock screen** |
-| ![Quick settings on the sea wallpaper](docs/quick-settings.png) | ![Lock screen with a large clock](docs/lock.png) |
+| ![Quick settings above the bar](docs/quick-settings.png) | ![Lock screen with a large clock](docs/lock.png) |
 
-The pictures come from test systems. The one of quick settings was taken without blur.
+The pictures come from virtual machines.
 
 ## Two ways to use it
 
