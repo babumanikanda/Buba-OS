@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.theme
+import qs.kit
 import qs.services
 import qs.bar
 
@@ -21,7 +22,6 @@ ShellRoot {
             color: "black"
             WlrLayershell.namespace: "buba-wallpaper"
             WlrLayershell.layer: WlrLayer.Background
-            mask: Region {}
             Image {
                 anchors.fill: parent
                 source: "file://" + Theme.wallpaper
@@ -29,9 +29,29 @@ ShellRoot {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: e => desk.show(e.x, e.y, [
+                    { icon: "wallpaper", text: "Change the wallpaper", run: () => root.run(["buba", "settings", "look"]) },
+                    { icon: "settings-2", text: "Settings", hint: "Super I", run: () => root.run(["buba", "settings"]) },
+                    { line: true },
+                    { icon: "folder", text: "Files", hint: "Super E", run: () => root.run(["buba", "files"]) },
+                    { icon: "terminal", text: "Terminal", hint: "Super Enter", run: () => root.run([Config.terminal]) },
+                    { icon: "camera", text: "Picture of an area", hint: "Print", run: () => root.run(["buba", "shot", "area"]) }
+                ])
+            }
+            Popup { id: desk }
         }
     }
+    function run(cmd) { Quickshell.execDetached(cmd); }
     Variants { model: Quickshell.screens; Bar {} }
+
+    // Night light runs in this process and may be due at any time. The title bars take the colour of the wallpaper from the file.
+    readonly property bool night: Night.on
+    readonly property real hue: Math.round(Theme.hue * 1000) / 1000
+    onHueChanged: Prefs.hue = hue
+    Timer { running: !Prefs.welcomed && !Config.safe; interval: 1500; onTriggered: if (!Ui.panel) Ui.toggle("welcome", "") }
 
     // Commands from hypr/buba.lua and bin/buba:  buba ipc <target> <function> [args]
     IpcHandler {
@@ -71,7 +91,7 @@ ShellRoot {
         function blur(level: string): void { if (["full", "light", "off"].includes(level)) Prefs.blur = level; }
         function motion(level: string): void { if (["full", "calm", "reduced"].includes(level)) Prefs.motion = level; }
         function wallpaper(path: string): void { Prefs.wallpaper = path; }
-        function night(on: bool): void { Night.on = on; }
+        function night(on: bool): void { Prefs.night = on ? "on" : "off"; }
     }
     IpcHandler { target: "timer"; function start(minutes: int): void { Countdown.start(minutes); } function stop(): void { Countdown.stop(); } }
 

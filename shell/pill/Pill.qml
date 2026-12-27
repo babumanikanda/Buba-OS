@@ -13,13 +13,14 @@ Glass {
     property real room: 360       // free space between the side islands: on a narrow screen a long title must not push them out
     readonly property real most: Math.max(120, Math.min(360, room))      // widest closed pill
     readonly property real words: most - 65 - ((now.value ?? -1) >= 0 ? 119 : 0)   // left for text beside icon and bar
-    readonly property var panels: ({ home: homeC, launcher: launcherC, clipboard: clipC, power: powerC })
+    readonly property var panels: ({ home: homeC, launcher: launcherC, clipboard: clipC, power: powerC, welcome: welcomeC })
     readonly property string mode: Ui.screen === screen && Ui.panel in panels ? Ui.panel : ""
     readonly property bool open: mode !== ""
     readonly property bool toast: !open && Notifs.toast !== null && Ui.focusedScreen === screen
     property string shown: ""     // stays set while the panel shrinks away
     onModeChanged: if (mode) shown = mode
 
+    // `steady` things have one width. The icons beside the pill would otherwise move with every window title.
     readonly property var now: {
         if (Osd.active) return { icon: Osd.icon, text: Osd.text, value: Osd.value };
         if (Power.critical) return { icon: "battery-warning", text: "Battery very low, " + Math.round(Power.level * 100) + "%", tone: Theme.bad };
@@ -27,14 +28,14 @@ Glass {
         if (Power.low) return { icon: "battery-warning", text: "Battery low, " + Math.round(Power.level * 100) + "%", tone: Theme.warn };
         if (Media.playing) return { icon: "music", text: Media.player.trackTitle || Media.player.identity, sub: Media.player.trackArtist };
         const t = ToplevelManager.activeToplevel;
-        if (t?.activated && t.title) return { icon: "app-window", text: t.title };
-        return { icon: "sun-moon", text: Config.name };
+        if (t?.activated && t.title) return { icon: "app-window", text: t.title, steady: true };
+        return { icon: "sun-moon", text: Config.name, steady: true };
     }
 
     width: w.value
     height: h.value
     radius: Math.min(height / 2, Theme.rMain)
-    Spring { id: w; to: root.open ? (loader.item?.implicitWidth ?? 440) + Theme.pad * 2 : root.toast ? 420 : Math.max(120, Math.min(root.most, idle.implicitWidth + 40)) }
+    Spring { id: w; to: root.open ? (loader.item?.implicitWidth ?? 440) + Theme.pad * 2 : root.toast ? 420 : Math.max(120, Math.min(root.most, root.now.steady ? 250 : idle.implicitWidth + 40)) }
     Spring { id: h; to: root.open ? (loader.item?.implicitHeight ?? 200) + Theme.pad * 2 : root.toast ? toastRow.implicitHeight + 24 : Theme.pill }
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // clicks on bare glass stay here
@@ -115,4 +116,5 @@ Glass {
     Component { id: launcherC; Launcher {} }
     Component { id: clipC; Clipboard {} }
     Component { id: powerC; PowerMenu {} }
+    Component { id: welcomeC; Welcome {} }
 }

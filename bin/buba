@@ -12,9 +12,11 @@ CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/buba
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/buba
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}/buba
 BACKUP=$DATA/backup
+# The plugin that draws title bars. The NixOS package names it; elsewhere `hyprpm` puts it here.
+[ -n "${BUBA_HYPRBARS:-}" ] || { BUBA_HYPRBARS=/var/cache/hyprpm/$(id -un)/hyprland-plugins/hyprbars.so; [ -f "$BUBA_HYPRBARS" ] || BUBA_HYPRBARS=; export BUBA_HYPRBARS; }
 SAFE=$RUNTIME/buba-safe          # safe mode is on while this file is not empty
 LOOK=$STATE/look.saved           # gsettings of the other desktop, while ours runs
-SESSION_ENV="WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE PATH QT_QPA_PLATFORMTHEME XCURSOR_SIZE"
+SESSION_ENV="WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE PATH QT_QPA_PLATFORMTHEME XCURSOR_SIZE XCURSOR_THEME BUBA_HYPRBARS"
 
 say() { printf '%s\n' "$*"; }
 die() { say "buba: $*" >&2; exit 1; }
@@ -38,19 +40,20 @@ wallpaper() {
 
 # --- gsettings are shared with the other desktop, so the session borrows and returns them
 IFACE=org.gnome.desktop.interface
+schema() { case $1 in button-layout) echo org.gnome.desktop.wm.preferences ;; *) echo $IFACE ;; esac; }
 save_look() {
     local k
     have gsettings || return 0
     [ -s "$LOOK" ] && return 0       # left over from a crash: it still holds the original values
-    for k in color-scheme gtk-theme icon-theme; do
-        printf '%s %s\n' "$k" "$(gsettings get $IFACE "$k" 2>/dev/null)"
+    for k in color-scheme gtk-theme icon-theme button-layout; do
+        printf '%s %s\n' "$k" "$(gsettings get "$(schema "$k")" "$k" 2>/dev/null)"
     done >"$LOOK"
 }
 return_look() {
     local k v
     [ -s "$LOOK" ] && have gsettings || return 0
     while read -r k v; do
-        [ -n "$v" ] && gsettings set $IFACE "$k" "$v" 2>/dev/null
+        [ -n "$v" ] && gsettings set "$(schema "$k")" "$k" "$v" 2>/dev/null
     done <"$LOOK"
     : >"$LOOK"
 }
@@ -58,6 +61,8 @@ apply_look() {
     have gsettings || return 0
     local dark dir
     dark=$(json "$STATE/state.json" dark true)
+    # Our title bar has the window buttons. The ones that GTK programs draw would be a second set, and "minimise" would do nothing.
+    [ -z "${BUBA_HYPRBARS:-}" ] || gsettings set org.gnome.desktop.wm.preferences button-layout ':' 2>/dev/null
     if [ "$dark" = true ]; then gsettings set $IFACE color-scheme prefer-dark; else gsettings set $IFACE color-scheme prefer-light; fi 2>/dev/null
     for dir in "$HOME/.local/share" /usr/share /run/current-system/sw/share; do
         if [ -d "$dir/themes/adw-gtk3" ]; then
@@ -79,6 +84,7 @@ cmd_session() {
     save_look
     export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
     export QT_QPA_PLATFORMTHEME=${QT_QPA_PLATFORMTHEME:-xdgdesktopportal} XCURSOR_SIZE=${XCURSOR_SIZE:-24}
+    export XCURSOR_THEME=${XCURSOR_THEME:-Adwaita}     # otherwise Hyprland shows its own logo as the pointer
     systemctl --user reset-failed 'buba-*' 2>/dev/null
     if have start-hyprland; then
         start-hyprland -- --config "$ROOT/hypr/buba.lua"
@@ -98,6 +104,7 @@ cmd_start_services() {
     systemctl --user import-environment $SESSION_ENV
     # shellcheck disable=SC2086
     have dbus-update-activation-environment && dbus-update-activation-environment $SESSION_ENV
+    have xdg-user-dirs-update && xdg-user-dirs-update      # Documents, Downloads, Pictures and so on, for a new user
     apply_look
     systemctl --user start buba-session.target
     local agent
@@ -126,14 +133,48 @@ cmd_safe() {
     say "Safe mode is $want"
 }
 
-cmd_sync() {   # the shell calls this after each change of its state file
-    local want
+cmd_sync() {   # the shell and Settings call this after each change of state.json and config.json
+    local k want="" input="" idle old
     apply_look
-    want="$(json "$STATE/state.json" blur full) $(json "$STATE/state.json" motion full)"
-    [ "$want" = "$(cat "$RUNTIME/buba-look" 2>/dev/null)" ] && return 0
-    printf '%s' "$want" >"$RUNTIME/buba-look"
-    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl reload config-only >/dev/null
+    for k in blur motion dark layout buttonsLeft hue; do want+="$(json "$STATE/state.json" $k -) "; done
+    # The keyboard list has commas, so it is taken as the whole line.
+    for k in keyboard scale naturalScroll tapToClick; do input+="$(grep -o "\"$k\".*" "$CONFIG/config.json" 2>/dev/null) "; done
+    idle="$(json "$CONFIG/config.json" lockMinutes 5) $(json "$CONFIG/config.json" sleepMinutes 15)"
+    old=$(cat "$RUNTIME/buba-look" 2>/dev/null)
+    printf '%s\n%s\n%s' "$want" "$input" "$idle" >"$RUNTIME/buba-look"
+    [ -n "$old" ] || return 0             # the session has just read everything
+    [ "$idle" = "$(sed -n 3p <<<"$old")" ] || systemctl --user try-restart buba-idle.service
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 0
+    if [ "$input" != "$(sed -n 2p <<<"$old")" ]; then hyprctl reload >/dev/null
+    elif [ "$want" != "$(sed -n 1p <<<"$old")" ]; then hyprctl reload config-only >/dev/null; fi
     return 0
+}
+
+# hypridle reads its steps from a file. The times come from Settings, 0 means never.
+cmd_run_idle() {
+    local lock sleep conf=$RUNTIME/buba-hypridle.conf
+    lock=$(json "$CONFIG/config.json" lockMinutes 5) sleep=$(json "$CONFIG/config.json" sleepMinutes 15)
+    [[ $lock =~ ^[0-9]+$ ]] || lock=5
+    [[ $sleep =~ ^[0-9]+$ ]] || sleep=15
+    sed -e "s/@DIM@/$((lock * 60 - 60))/" -e "s/@LOCK@/$((lock * 60))/" -e "s/@DARK@/$((lock * 60 + 30))/" -e "s/@SLEEP@/$((sleep * 60))/" \
+        -e "$([ "$lock" -gt 0 ] || echo '/^# lock/,/^# end/d')" -e "$([ "$sleep" -gt 0 ] || echo '/^# sleep/,/^# end/d')" "$ROOT/hypr/hypridle.conf" >"$conf"
+    exec hypridle -c "$conf"
+}
+
+# Our two apps. Each is one process with all its windows; a second call only opens another window in it.
+cmd_app() {   # cmd_app files|settings [PATH|PAGE]
+    local app=$1 what=${2:-}
+    if [ "$app" = files ] && [ -n "$what" ]; then
+        case $what in file://*) what=${what#file://}; what=/${what#*/}; what=$(printf '%b' "${what//%/\\x}") ;; esac
+        [ "$what" = bin: ] || what=$(realpath -s -- "$what" 2>/dev/null)
+        [ "$what" = bin: ] || [ -d "$what" ] || what=$(dirname -- "$what")
+    fi
+    if qs -p "$ROOT/shell/$app.qml" ipc call "$app" open "$what" >/dev/null 2>&1; then
+        [ "$app" != settings ] || hyprctl eval 'for _, w in ipairs(hl.get_windows()) do if w.class == "buba.settings" then buba.bring(w.address) end end' >/dev/null 2>&1
+        return 0
+    fi
+    export QT_QPA_PLATFORM=wayland BUBA_OPEN=$what BUBA_PAGE=$what
+    exec qs -p "$ROOT/shell/$app.qml"
 }
 
 cmd_lock() {
@@ -278,7 +319,9 @@ case "${1:-help}" in
     safe) cmd_safe "${2:-toggle}" ;;
     start-services) cmd_start_services ;;
     run-shell) cmd_run_shell ;;
-    run-idle) exec hypridle -c "$ROOT/hypr/hypridle.conf" ;;
+    run-idle) cmd_run_idle ;;
+    files | settings) cmd_app "$1" "${2:-}" ;;
+    window) case ${2:-} in minimize | maximize) hyprctl eval "buba.$2()" >/dev/null ;; *) die "usage: buba window minimize|maximize" ;; esac ;;
     run-clipboard) exec wl-paste --watch buba-clip-store ;;
     failed-message) cmd_failed_message ;;
     restart) cmd_restart ;;
@@ -308,6 +351,8 @@ buba session          start the desktop (the login screen runs this)
 buba --safe           start, or restart, with blur and animations off
 buba safe on|off      switch safe mode in a running session
 buba restart          restart the bar and panels
+buba files [FOLDER]   the file manager
+buba settings [PAGE]  the settings
 buba restore          put back the configs that install.sh replaced; works from Ctrl+Alt+F3
 buba log              last shell messages
 buba perf [seconds]   measure idle CPU and memory of the shell

@@ -24,14 +24,15 @@ PanelWindow {
     exclusiveZone: Theme.pill + Theme.gap
     WlrLayershell.namespace: "buba-bar"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    readonly property bool busy: open || menu.open      // catches all clicks and keys
+    WlrLayershell.keyboardFocus: busy ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     mask: Region {
         regions: [
             Region { item: left }, Region { item: right },
             Region { item: pill },
             Region { item: quick.visible ? quick : null },
-            Region { width: win.open ? win.width : 0; height: win.open ? win.height : 0 }
+            Region { width: win.busy ? win.width : 0; height: win.busy ? win.height : 0 }
         ]
     }
 
@@ -39,7 +40,7 @@ PanelWindow {
     // empty window catches the rest of the screen. HyprlandFocusGrab is not used, because together with
     // exclusive keyboard focus it closes the panel by itself as soon as another window is open.
     LazyLoader {
-        active: win.open && win.modelData.height > win.height
+        active: win.busy && win.modelData.height > win.height
         PanelWindow {
             screen: win.modelData
             anchors { left: true; right: true; top: true }
@@ -48,9 +49,10 @@ PanelWindow {
             color: "transparent"
             WlrLayershell.namespace: "buba-outside"
             WlrLayershell.layer: WlrLayer.Top
-            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: { menu.close(); Ui.close(); } }
         }
     }
+    onOpenChanged: Tips.hide()
     Connections {
         target: Hyprland
         function onFocusedMonitorChanged() { if (win.open && Hyprland.focusedMonitor?.name !== win.name) Ui.close(); }
@@ -79,13 +81,13 @@ PanelWindow {
                 Btn {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: 30; implicitHeight: 30; radius: 15
-                    quiet: true; icon: "layout-grid"; label: "Launcher"
+                    quiet: true; icon: "layout-grid"; label: "Launcher"; tip: "Apps, files and sums"
                     onClicked: Ui.toggle("launcher", win.name)
                 }
                 Workspaces { screen: win.name }
                 Item { width: 2; height: 1 }
             }
-            Island { inset: 6; Apps {} visible: apps_.count > 0; QtObject { id: apps_; readonly property int count: ToplevelManager.toplevels.values.length } }
+            Island { inset: 6; Apps { menu: menu_.item } visible: Windows.groups.length > 0; QtObject { id: menu_; readonly property var item: menu } }
         }
 
         Row {
@@ -118,6 +120,7 @@ PanelWindow {
                 width: statusGlass.width; height: Theme.island; radius: height / 2
                 hover: "transparent"
                 label: "Quick settings"
+                tip: [Net.icon === "ethernet-port" ? "Cable" : "Wi-Fi: " + Net.status, Audio.muted ? "Muted" : "Volume " + Math.round(Audio.volume * 100) + "%", Power.present ? Power.remaining : ""].filter(x => x).join("  ·  ")
                 onClicked: Ui.toggle("quick", win.name)
                 area.onWheel: w => Audio.set(Audio.volume + (w.angleDelta.y > 0 ? .05 : -.05))
                 Island {
@@ -137,6 +140,7 @@ PanelWindow {
                 width: clock.width; height: Theme.island; radius: height / 2
                 hover: "transparent"
                 label: Clock.time + ", " + Clock.day
+                tip: Qt.formatDate(Clock.now, "dddd, d MMMM yyyy")
                 onClicked: Ui.toggle("home", win.name)
                 Island {
                     id: clock
@@ -158,11 +162,29 @@ PanelWindow {
             sourceComponent: Quick {}
         }
 
+        Glass {   // words above what the mouse rests on
+            id: tip
+            readonly property Item owner: Tips.item
+            readonly property bool mine: Tips.shown && !win.busy && owner !== null && owner.QsWindow.window === win
+            property string words
+            property real middle
+            onMineChanged: if (mine) follow()
+            onOwnerChanged: if (mine) follow()
+            function follow() { words = owner.tip; middle = owner.mapToItem(root, owner.width / 2, 0).x; }
+            x: Math.max(Theme.gap, Math.min(root.width - width - Theme.gap, middle - width / 2))
+            anchors { bottom: parent.bottom; bottomMargin: Theme.pill + Theme.gap * 2 }
+            width: Math.min(420, says.implicitWidth + 24); height: 30; radius: 11
+            visible: opacity > 0; opacity: mine ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: tip.mine ? 120 : 80 } }
+            Txt { id: says; anchors.centerIn: parent; width: Math.min(implicitWidth, 396); text: tip.words; font.pixelSize: Theme.small }
+        }
+
         Pill {
             id: pill
             screen: win.name
             room: root.width - 2 * (Math.max(left.width, right.width) + Theme.gap * 2)
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.gap }
         }
+        Popup { id: menu; above: true }
     }
 }

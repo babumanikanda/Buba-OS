@@ -28,8 +28,13 @@ local safe = read(runtime .. "/buba-safe") ~= ""
 local blur = safe and "off" or setting(state, "blur", "full")
 local motion = safe and "reduced" or setting(state, "motion", "full")
 
+local dark = setting(state, "dark", true)
+local free = setting(state, "layout", "tile") == "float"
+local buttons_left = setting(state, "buttonsLeft", false)
+local hue = setting(state, "hue", 0.72)       -- of the wallpaper, worked out by the shell
+
 local terminal = setting(config, "terminal", "foot")
-local files = setting(config, "files", "nautilus")
+local files = setting(config, "files", "buba files")
 local browser = setting(config, "browser", "buba browser")
 
 ------------------------------------------------------------------ screen, input
@@ -61,13 +66,22 @@ if scale == "auto" then
     end
 end
 
+-- "us,in:tam" means English (US), and the Indian layout in its Tamil variant.
+local layouts, variants = {}, {}
+for entry in tostring(setting(config, "keyboard", "us")):gmatch("[^,]+") do
+    local layout, variant = entry:match("^([%w_]+):?([%w_-]*)$")
+    if layout then layouts[#layouts + 1] = layout; variants[#variants + 1] = variant end
+end
+
 hl.config({
     input = {
-        kb_layout = setting(config, "keyboard", "us"),
+        kb_layout = #layouts > 0 and table.concat(layouts, ",") or "us",
+        kb_variant = table.concat(variants, ","),
+        kb_options = #layouts > 1 and "grp:alt_shift_toggle" or "",
         follow_mouse = 1,
         touchpad = {
             natural_scroll = setting(config, "naturalScroll", true),
-            tap_to_click = true,
+            tap_to_click = setting(config, "tapToClick", true),
             disable_while_typing = true,
         },
     },
@@ -123,10 +137,67 @@ hl.animation({ leaf = "layers", enabled = false })   -- the shell animates itsel
 hl.layer_rule({ name = "buba-glass", match = { namespace = "^buba-bar$" }, blur = true, ignore_alpha = 0.5 })
 
 ------------------------------------------------------------------ windows
-hl.window_rule({ name = "no-app-maximize", match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "xwayland-drags", match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false }, no_focus = true })
+if free then hl.window_rule({ name = "free-windows", match = { class = ".*" }, float = true }) end
 hl.window_rule({ name = "small-dialogs", match = { title = "^(Open File|Save File|Save As|Open Folder|File Upload).*" }, float = true })
 hl.window_rule({ name = "small-tools", match = { class = "^(org.gnome.Calculator|pavucontrol|nm-connection-editor|org.pulseaudio.pavucontrol)$" }, float = true })
+hl.window_rule({ name = "settings", match = { class = "^buba.settings$" }, float = true, center = true })
+
+-- Hyprland cannot minimise. A minimised window waits on a hidden workspace, and the bar shows its icon faded.
+-- It also ignores the minimise button that programs draw themselves. So every window gets our title bar, `buba sync`
+-- hides the buttons of GTK programs, and our own apps call the functions below. They are global for `hyprctl eval`.
+local hidden = "special:minimized"
+buba = {}
+function buba.minimize(w)
+    w = w or hl.get_active_window()
+    if w then hl.dispatch(hl.dsp.window.move({ workspace = hidden, follow = false, window = "address:" .. w.address })) end
+end
+function buba.maximize() hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })) end
+function buba.bring(address)   -- to this workspace if it was minimised, and in front of the others
+    local at = "address:" .. address
+    local w = hl.get_window(at)
+    if not w then return end
+    if w.workspace and w.workspace.name == hidden then
+        hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace().id, follow = false, window = at }))
+    end
+    hl.dispatch(hl.dsp.focus({ window = at }))
+    if w.floating then hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = at })) end
+end
+hl.on("window.minimize", function(w, on) if on then buba.minimize(w) else buba.bring(w.address) end end)
+
+-- hsl to "rgba(rrggbbaa)", as in shell/theme/Theme.qml
+local function color(s, l, alpha)
+    local a = s * math.min(l, 1 - l)
+    local function part(n)
+        local k = (n + hue * 12) % 12
+        return math.floor((l - a * math.max(-1, math.min(k - 3, 9 - k, 1))) * 255 + 0.5)
+    end
+    return string.format("rgba(%02x%02x%02x%02x)", part(0), part(8), part(4), math.floor(alpha * 255 + 0.5))
+end
+
+-- The title bar is the plugin hyprbars. Hyprland loads it after the first reading of this file and then reads the file again.
+local plugin = os.getenv("BUBA_HYPRBARS") or ""
+if plugin ~= "" then hl.plugin.load(plugin) end
+local bars = hl.plugin.hyprbars
+if bars then
+    local ink = dark and "rgba(f6f6f8ff)" or "rgba(16161aff)"
+    local solid = blur == "off" and 1 or dark and 0.80 or 0.88
+    hl.config({ plugin = { hyprbars = {
+        enabled = true,
+        bar_height = 30, bar_padding = 9, bar_button_padding = 7,
+        bar_color = color(dark and 0.14 or 0.24, dark and 0.09 or 0.95, solid), bar_blur = blur ~= "off",
+        col = { text = ink },
+        bar_text_font = "Inter", bar_text_size = 10, bar_text_weight = 600,
+        bar_buttons_alignment = buttons_left and "left" or "right",
+        bar_part_of_window = true, bar_precedence_over_border = true,
+        on_double_click = "hyprctl eval 'buba.maximize()'",
+    } } })
+    local quiet = dark and "rgba(ffffff1f)" or "rgba(00000014)"
+    bars.add_button({ bg_color = quiet, fg_color = ink, size = 18, icon = "✕", action = "hyprctl eval 'hl.dispatch(hl.dsp.window.close())'" })
+    bars.add_button({ bg_color = quiet, fg_color = ink, size = 18, icon = "▢", action = "hyprctl eval 'buba.maximize()'" })
+    bars.add_button({ bg_color = quiet, fg_color = ink, size = 18, icon = "–", action = "hyprctl eval 'buba.minimize()'" })
+    hl.window_rule({ name = "own-buttons", match = { class = "^(buba\\..*|hyprpolkitagent)$" }, ["hyprbars:no_bar"] = true })
+end
 
 ------------------------------------------------------------------ keys
 local function run(cmd) return hl.dsp.exec_cmd(cmd) end
@@ -146,10 +217,13 @@ hl.bind("SUPER + Escape", ui("power"), { desc = "Power menu" })
 hl.bind("XF86PowerOff", ui("power"))
 hl.bind("SUPER + L", run("loginctl lock-session"), { desc = "Lock" })
 hl.bind("SUPER + E", run(files), { desc = "Files" })
+hl.bind("SUPER + I", run("buba settings"), { desc = "Settings" })
 hl.bind("SUPER + B", run(browser), { desc = "Browser" })
 
 hl.bind("SUPER + Q", hl.dsp.window.close(), { desc = "Close window" })
 hl.bind("ALT + F4", hl.dsp.window.close())
+hl.bind("SUPER + M", buba.maximize, { desc = "Maximise, and back" })
+hl.bind("SUPER + N", function() buba.minimize() end, { desc = "Minimise" })
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { desc = "Full screen" })
 hl.bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }), { desc = "Float window" })
 hl.bind("ALT + Tab", hl.dsp.window.cycle_next(), { desc = "Next window" })

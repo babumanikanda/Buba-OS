@@ -10,5 +10,7 @@ OnFailure=buba-failed.service
 [Service]
 ExecStart=%h/.local/bin/buba run-shell
 Restart=on-failure
+# Without this systemd counts every restart as a failure and shows the message after the first crash already.
+RestartMode=direct
 RestartSec=1
 Slice=session.slice
