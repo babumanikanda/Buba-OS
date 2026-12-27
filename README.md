@@ -211,6 +211,8 @@ The shell restarts by itself after a crash. After three crashes in a minute it s
 - Bluetooth devices that ask for a code cannot be paired yet.
 - There is no printing.
 
+Something else wrong? [Report it](https://github.com/babumanikanda/Buba-OS/issues/new?template=bug_report.yml), with your laptop's model.
+
 ## Settings
 
 `~/.config/buba/config.json`: name, terminal, browser, keyboard layout, screen scale, clock format, battery limits.
@@ -237,6 +239,7 @@ Your own Hyprland lines go in `~/.config/buba/user.lua`.
 
 </details>
 
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a problem or send a change.
 - `tests/run.sh` runs the checks that need no desktop.
 - `qs -p shell/test.qml` opens the kit test page.
 - After editing `shell/kit/glass.frag`, rebuild it with

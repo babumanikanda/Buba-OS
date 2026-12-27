@@ -1,0 +1,62 @@
+name: Bug or test report
+description: Something does not work, or you tried Buba OS on a real computer
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This page is public: remove names, Wi-Fi names, passwords and serial numbers from texts and photos.
+        Black screen? The README has [things to try first](https://github.com/babumanikanda/Buba-OS#when-something-breaks).
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run Buba OS?
+      options:
+        - Live system from a USB stick
+        - Live system from an ISO file, with Grub2Win
+        - Installed on a disk
+        - Desktop only, on another Linux
+        - It does not start yet
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The name of the release, or the commit if you use the code.
+      placeholder: 1.0-beta
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      description: Model and graphics chip, or the name of the virtual machine program.
+      placeholder: Lenovo IdeaPad 3, Intel UHD and NVIDIA GTX 1650
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see? You can drop photos or screenshots here.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of "buba doctor"
+      description: Open a terminal with Super+Enter and run `buba doctor`. It changes nothing. Leave this empty if the desktop does not start.
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Output of "buba log"
+      description: The last messages of the desktop. Read them before you paste them.
+      render: text
+  - type: textarea
+    id: windows
+    attributes:
+      label: Report of the Windows check
+      description: Only for problems with the download, Grub2Win or the partition. Paste the text of `buba-report.txt`.
+      render: text
