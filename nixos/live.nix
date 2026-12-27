@@ -25,6 +25,10 @@ let
     export isoboot
     configfile /EFI/BOOT/grub.cfg
   '';
+
+  # The base system and the one of every extra line in the start menu.
+  systemNames = pkgs.writeText "buba-system.txt" (lib.concatMapStrings (c: "${c.system.build.toplevel}\n")
+    ([ config ] ++ map (s: s.configuration) (lib.attrValues config.specialisation)));
 in {
   imports = [ "${modulesPath}/installer/cd-dvd/iso-image.nix" "${modulesPath}/profiles/all-hardware.nix" ];
   options.buba.installedSystem = lib.mkOption { type = lib.types.package; description = "System that the installer copies to the disk."; };
@@ -45,6 +49,10 @@ in {
       { source = loopbackCfg; target = "/boot/grub/loopback.cfg"; }
       # The ISO import of Grub2Win looks for a kernel with this name. NixOS calls it bzImage.
       { source = "${config.boot.kernelPackages.kernel}/${config.system.boot.loader.kernelFile}"; target = "/boot/vmlinuz"; }
+      # find-iso.sh recognises the image that belongs to the running kernel by this list.
+      { source = systemNames; target = "/buba-system.txt"; }
+      # Ventoy changes the initrd of every system it does not know. This file asks it not to: find-iso.sh finds the ISO by itself.
+      { source = pkgs.writeText "ventoy.dat" "Buba OS finds its own ISO file on a Ventoy stick.\n"; target = "/ventoy.dat"; }
     ];
 
     # A second line in the start menu, for laptops where the NVIDIA chip leaves the screen black.
@@ -54,16 +62,16 @@ in {
       boot.kernelParams = [ "modprobe.blacklist=nouveau" ];
     };
 
-    # Without a USB stick: the ISO is a file on a disk, and GRUB passes findiso=/name.iso.
-    # Once the file is attached as a loop device, the normal start finds it by its volume label.
-    fileSystems."/iso" = lib.mkImageMediaOverride { options = [ "x-systemd.device-timeout=3min" ]; };
+    # The normal start looks for the volume label BUBA_OS. find-iso.sh gives that name to the image where it is missing.
+    # The type is "auto" because Rufus, in the mode it recommends, copies the files to a FAT32 stick: that is no iso9660.
+    fileSystems."/iso" = lib.mkImageMediaOverride { fsType = lib.mkForce "auto"; options = [ "ro" "x-systemd.device-timeout=3min" ]; };
     boot.initrd.availableKernelModules = [ "ntfs3" "exfat" "vfat" "nls_cp437" "nls_iso8859_1" "nls_utf8" "ext4" ];
     boot.initrd.systemd.services.buba-find-iso = {
       description = "Find the Buba OS image on a disk";
       wantedBy = [ "initrd.target" ];
       after = [ "systemd-udevd.service" "systemd-modules-load.service" ];
       before = [ "sysroot-iso.mount" ];
-      unitConfig = { DefaultDependencies = false; ConditionKernelCommandLine = [ "|findiso" "|iso-scan/filename" ]; };   # | means: one is enough
+      unitConfig.DefaultDependencies = false;
       serviceConfig = { Type = "oneshot"; RemainAfterExit = true; TimeoutStartSec = "infinity"; };
       script = builtins.readFile ./find-iso.sh;
     };
