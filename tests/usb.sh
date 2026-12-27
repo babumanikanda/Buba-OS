@@ -5,10 +5,11 @@
 #   raw     dd, balenaEtcher, Rufus "DD image"
 #   copied  Rufus "ISO image", the mode it recommends: one FAT32 partition with the files
 #   other   the same with another name on the stick, as when somebody copies the files by hand
+#   windows no stick: the ISO lies on an NTFS drive, and GRUB starts it with the code from the README, as Grub2Win does
 #   ventoy  a data partition that holds the ISO as a file, next to another ISO, started through its GRUB code
-# Needs qemu, OVMF, xorriso, mtools, dosfstools and util-linux. Uses KVM when it can, and is slow without it.
+# Needs qemu, OVMF, xorriso, mtools, dosfstools and util-linux; for "windows" also ntfs-3g and grub-mkstandalone. Uses KVM when it can, and is slow without it.
 set -euo pipefail
-iso=$(realpath "${1:?which ISO}") way=${2:?raw, copied, other or ventoy} firmware=${3:-uefi}
+iso=$(realpath "${1:?which ISO}") way=${2:?raw, copied, other, ventoy or windows} firmware=${3:-uefi}
 work=${BUBA_TEST_DIR:-}
 if [ -n "$work" ]; then mkdir -p "$work"; else work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; fi     # the stick is as big as the ISO
 stick=$work/stick.img
@@ -40,6 +41,22 @@ case $way in
         # Ventoy gives the ISO to the firmware as a disk of its own and starts the ISO's own GRUB. The same thing here:
         # a second, internal disk holds the start files only, so the system must find the ISO on the stick by itself.
         ;;
+    windows)
+        truncate -s "$((size + 200))M" "$work/part.img"
+        mkfs.ntfs -Q -F -L Data "$work/part.img" >/dev/null 2>&1
+        ntfscp "$work/part.img" "$iso" buba-os-x86_64.iso >/dev/null
+        truncate -s "$((size + 202))M" "$stick"
+        printf 'label: dos\n2048,%d,7\n' $(((size + 200) * 2048)) | sfdisk -q "$stick"
+        dd if="$work/part.img" of="$stick" bs=1M seek=1 conv=notrunc,sparse status=none
+        rm "$work/part.img"
+        # the first code block of "No USB stick" in the README
+        awk '/^   ```$/ { if (on) exit; on = 1; next } on { sub(/^   /, ""); print }' "$(dirname "$0")/../README.md" >"$work/grub.cfg"
+        grub-mkstandalone ${GRUB_EFI:+-d "$GRUB_EFI"} -O x86_64-efi -o "$work/BOOTX64.EFI" "boot/grub/grub.cfg=$work/grub.cfg"
+        truncate -s 64M "$work/start.iso"
+        mkfs.vfat "$work/start.iso" >/dev/null
+        mmd -i "$work/start.iso" ::/EFI ::/EFI/BOOT
+        mcopy -i "$work/start.iso" "$work/BOOTX64.EFI" ::/EFI/BOOT/
+        ;;
     *) echo "unknown way: $way"; exit 1 ;;
 esac
 
@@ -64,15 +81,19 @@ if [ "$firmware" = uefi ]; then
     install -m644 "$vars" "$work/vars.fd"
     machine+=(-drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$work/vars.fd")
 fi
+stickdevice=usb-storage,drive=stick,removable=on,bootindex=2
+[ "$way" != windows ] || stickdevice=virtio-blk-pci,drive=stick,bootindex=2
 if [ "$way" = ventoy ]; then
     rm -f "$work/start.iso"
     xorriso -indev "$iso" -outdev "$work/start.iso" -volid VENTOY_DISK -boot_image any replay -rm /nix-store.squashfs -- >/dev/null 2>&1
+fi
+if [ -f "$work/start.iso" ]; then
     machine+=(-drive "if=none,id=start,format=raw,readonly=on,file=$work/start.iso" -device "virtio-blk-pci,drive=start,bootindex=1")
 fi
 rm -f "$work/serial.log"
 : >"$work/serial.log"
 timeout "$limit" qemu-system-x86_64 -name "buba-usb-$way-$firmware" "${machine[@]}" -device qemu-xhci \
-    -drive "if=none,id=stick,format=raw,snapshot=on,file=$stick" -device usb-storage,drive=stick,removable=on,bootindex=2 \
+    -drive "if=none,id=stick,format=raw,snapshot=on,file=$stick" -device "$stickdevice" \
     -smbios "$report" -smbios "$pull" -serial "file:$work/serial.log" -monitor "unix:$work/monitor,server,nowait" || true
 if grep -a "BUBA-TEST desktop is up" "$work/serial.log"; then echo "ok: $way, $firmware"; exit 0; fi
 echo "FAILED: $way, $firmware. No desktop after $limit s. Last lines of the serial port:"

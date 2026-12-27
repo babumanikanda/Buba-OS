@@ -43,7 +43,7 @@ jobs:
           (cd out && sha256sum ./*.iso | tee SHA256SUMS && ls -lh)
       - name: Get the virtual machine
         run: |
-          sudo apt-get install -yq qemu-system-x86 ovmf xorriso mtools dosfstools
+          sudo apt-get install -yq qemu-system-x86 ovmf xorriso mtools dosfstools ntfs-3g grub-efi-amd64-bin grub-common
           sudo chmod 666 /dev/kvm
           sudo nix-store --gc >/dev/null 2>&1 || true     # room for the test sticks; out/ holds the image
           df -h /
@@ -55,6 +55,8 @@ jobs:
         run: tests/usb.sh out/*.iso copied
       - name: Start it as a file on a Ventoy stick
         run: tests/usb.sh out/*.iso ventoy
+      - name: Start it without a stick, as a file on a Windows drive
+        run: tests/usb.sh out/*.iso windows
       - uses: actions/upload-artifact@v4
         with:
           name: buba-os-iso
