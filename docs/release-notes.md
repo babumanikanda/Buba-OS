@@ -4,6 +4,8 @@ Buba OS is a Linux system with a floating glass desktop, based on NixOS and Hypr
 
 ## New in this version
 
+- **One ISO file.** No more parts to join: the image is a quarter smaller. It leaves out firmware for phones, ARM boards and data
+  centre cards, and old versions of Intel Wi-Fi firmware.
 - **USB sticks start again.** 1.0-beta stopped with "could not find the file" on every stick. Now sticks written with balenaEtcher,
   Rufus (both modes) and Ventoy start, with UEFI and with the older BIOS.
 - **Files**, our own file manager, with USB sticks, search, thumbnails, drag and drop and a bin
@@ -14,17 +16,13 @@ Buba OS is a Linux system with a floating glass desktop, based on NixOS and Hypr
 
 ## Download
 
-A file on GitHub must be smaller than 2 GB, so the ISO comes in two parts.
-
-1. Download `buba-os-x86_64.iso.001`, `buba-os-x86_64.iso.002`, `SHA256SUMS` and `buba-check.zip` into one folder.
-2. **Windows:** right-click `buba-check.zip`, choose Extract All, and double-click `buba-check.cmd`. It joins the parts, checks the result and says whether your laptop is ready. To join them by hand, open a command window in that folder and run `copy /b buba-os-x86_64.iso.001 + buba-os-x86_64.iso.002 buba-os-x86_64.iso`
-
-   **Linux and macOS:** `cat buba-os-x86_64.iso.00? > buba-os-x86_64.iso`
+1. Download `buba-os-x86_64.iso`. That one file is the whole system.
+2. If you like, check it. **Windows:** download `SHA256SUMS` and `buba-check.zip` into the same folder, right-click the zip, choose Extract All, and double-click `buba-check.cmd`. It also says whether your laptop is ready. **Linux:** `sha256sum -c SHA256SUMS`
 3. Start it: [from a USB stick or without one](https://github.com/@REPOSITORY@#bootable-system), and [install it next to Windows](https://github.com/@REPOSITORY@#install-it-next-to-windows-optional).
 
-SHA-256 of the joined ISO: `@SHA256@`
+SHA-256 of the ISO: `@SHA256@`
 
-The same ISO in one piece is a GitHub package. With [ORAS](https://oras.land) installed: `oras pull @PACKAGE@:@VERSION@`
+The same ISO is a GitHub package too. With [ORAS](https://oras.land) installed: `oras pull @PACKAGE@:@VERSION@`
 
 ## What is in it
 

@@ -40,7 +40,9 @@ jobs:
           mkdir out
           cp -L result/iso/*.iso out/
           sudo rm result
-          (cd out && sha256sum ./*.iso | tee SHA256SUMS && ls -lh)
+          (cd out && sha256sum -- *.iso | tee SHA256SUMS && ls -l)
+          # GitHub takes no larger file in a release, and the ISO is to be one file. nixos/small.nix keeps it below that.
+          [ "$(stat -c %s out/*.iso)" -lt 2147483648 ] || { echo "::error::The ISO is 2 GiB or more"; exit 1; }
       - name: Get the virtual machine
         run: |
           sudo apt-get install -yq qemu-system-x86 ovmf xorriso mtools dosfstools ntfs-3g grub-efi-amd64-bin grub-common

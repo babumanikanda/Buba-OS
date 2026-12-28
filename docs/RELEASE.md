@@ -10,8 +10,11 @@
 This publishes the tested image as it is and builds nothing new. It stops if a file of the system has changed since that image was
 built; then a new image has to be built and tested first. It makes
 
-- a GitHub release with the ISO in two parts, because a file there must be smaller than 2 GB, with `SHA256SUMS` and the Windows check
-- a GitHub package, `ghcr.io/<owner>/buba-os`, with the ISO in one piece
+- a GitHub release with the ISO as one file, `SHA256SUMS` and the Windows check
+- a GitHub package, `ghcr.io/<owner>/buba-os`, with the same ISO
+
+A file on GitHub must be smaller than 2 GiB (2,147,483,648 bytes). Build ISO stops when the image is larger. `nixos/small.nix` has
+what was left out for that, and the command that shows what takes the space.
 
 A version with a dash, such as `1.0-beta`, is marked as a pre-release. Running it again for the same version replaces the files.
 
@@ -23,8 +26,8 @@ on its page choose Package settings, Change visibility.
 
 ## SourceForge
 
-Takes files of any size, so the ISO needs no parts there. Summary:
+Summary:
 
 > A bootable Linux system with a floating glass desktop, based on NixOS and Hyprland.
 
-Use the text of the GitHub release without the part about joining.
+Use the text of the GitHub release.

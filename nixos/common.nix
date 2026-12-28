@@ -7,6 +7,7 @@ let
     magick ${../wallpapers/dusk.png} -resize 1920x1080! -fill black -colorize 45% -strip PNG24:$out
   '';
 in {
+  imports = [ ./small.nix ];
   options.buba.menuPicture = lib.mkOption { type = lib.types.package; default = menuPicture; description = "Background of the boot menus."; };
   options.buba.bootTheme = lib.mkOption { type = lib.types.package; default = bootTheme; description = "Look of the boot menus."; };
   config = {
@@ -76,7 +77,7 @@ in {
   time.timeZone = lib.mkDefault "Asia/Kolkata";
   time.hardwareClockInLocalTime = true;    # Windows keeps the clock this way
   i18n.defaultLocale = lib.mkDefault "en_IN";
-  fonts.packages = with pkgs; [ inter jetbrains-mono noto-fonts noto-fonts-color-emoji ];
+  fonts.packages = with pkgs; [ inter jetbrains-mono noto-fonts noto-fonts-color-emoji noto-fonts-cjk-sans dejavu_fonts liberation_ttf ];
   # Inter has no Indian scripts. Without the names here fontconfig takes a serif font for Tamil.
   fonts.fontconfig.defaultFonts =
     let indian = map (s: "Noto Sans ${s}") [ "Tamil" "Devanagari" "Malayalam" "Telugu" "Kannada" "Bengali" "Gujarati" "Gurmukhi" "Oriya" ]; in
@@ -99,7 +100,7 @@ in {
     foot nautilus firefox gnome-text-editor gnome-calculator loupe file-roller (mpv.override { youtubeSupport = false; }) networkmanagerapplet
     adw-gtk3 papirus-icon-theme adwaita-icon-theme kdePackages.qtsvg kdePackages.qtimageformats
     glib     # `gio`, for the bin and for opening files
-    git pciutils usbutils
+    gitMinimal pciutils usbutils
     # Names that say what a program does, and no lines in the launcher for things nobody opens by hand.
     # Our own Files is the file manager; Nautilus stays for what ours cannot do yet.
     (lib.hiPrio (runCommand "launcher-names" { } ''

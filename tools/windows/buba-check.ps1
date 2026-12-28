@@ -206,7 +206,7 @@ function Get-SearchFolder {
 }
 
 function Join-Iso([string[]]$Folders) {
-    # A file of a GitHub release must be smaller than 2 GB, so the ISO comes in parts there: ...iso.001, ...iso.002
+    # Version 1.0-beta came in parts: ...iso.001, ...iso.002. Later versions are one file.
     foreach ($folder in $Folders) {
         $folder = $folder.TrimEnd('\')
         $parts = @(Read-Safe { Get-ChildItem -LiteralPath "$folder\" -Filter "$IsoName.0*" -File -ErrorAction Stop | Sort-Object Name } @())

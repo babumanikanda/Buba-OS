@@ -58,17 +58,18 @@ an empty partition of 30 GB or more. If BitLocker is on in Windows, save its rec
 
 ### 1. Get the ISO
 
-From the [releases page](https://github.com/babumanikanda/Buba-OS/releases) download these four files into one folder:
-`buba-os-x86_64.iso.001`, `buba-os-x86_64.iso.002`, `SHA256SUMS` and `buba-check.zip`. The ISO is in two parts because a file there
-must be smaller than 2 GB.
+From the [releases page](https://github.com/babumanikanda/Buba-OS/releases) download `buba-os-x86_64.iso`. That one file is the whole
+system. To check the download, get `SHA256SUMS` and `buba-check.zip` into the same folder too:
 
-- **Windows:** extract `buba-check.zip` and double-click `buba-check.cmd`. It joins the parts and checks the result.
-- **Linux and macOS:** `cat buba-os-x86_64.iso.00? > buba-os-x86_64.iso`
+- **Windows:** extract `buba-check.zip` and double-click `buba-check.cmd`
+- **Linux:** `sha256sum -c SHA256SUMS`
+
+Version 1.0-beta came in two parts. Do not use it: it does not start from a USB stick.
 
 <details>
 <summary>Other ways to get it</summary>
 
-- In one piece, with [ORAS](https://oras.land): `oras pull ghcr.io/babumanikanda/buba-os:latest`
+- With [ORAS](https://oras.land): `oras pull ghcr.io/babumanikanda/buba-os:latest`
 - Build it on a Linux with Nix: `nix build .#iso`
 - The newest untested build: Actions, "Build ISO", Artifacts
 

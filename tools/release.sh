@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Publishes an ISO that "Build ISO" has already made and somebody has tested. Nothing is built here.
 #   tools/release.sh VERSION RUN      RUN is the number of the Build ISO run
-# It makes a GitHub release with the ISO in parts, because a file there must be smaller than 2 GB,
-# and a GitHub package that holds the ISO in one piece. .github/workflows/release.yml runs it.
+# It makes a GitHub release with the ISO as one file, and a GitHub package that holds the same ISO.
+# .github/workflows/release.yml runs it.
 set -euo pipefail
 version=${1:?"version, for example 1.0-beta"}
 run=${2:?"number of the Build ISO run"}
@@ -26,6 +26,7 @@ gh run download "$run" --name buba-os-iso
 sha256sum -c SHA256SUMS
 sum=$(cut -c1-64 SHA256SUMS)
 echo "Built from $commit"
+[ "$(stat -c %s "$iso")" -lt 2147483648 ] || { echo "The ISO is 2 GiB or more, and GitHub takes no such file. See nixos/small.nix."; exit 1; }
 
 # GitHub lets a workflow make a tag only on a commit whose workflow files are those of the default branch. So the tag
 # goes on the commit that is checked out here, and that must hold the same system as the image: only texts and tools may differ.
@@ -50,12 +51,10 @@ else
 fi
 
 echo "== Release $tag"
-split -b 1900M -a 3 --numeric-suffixes=1 "$iso" "$iso."
-sha256sum "$iso" "$iso".0* >SHA256SUMS
 python3 -m zipfile -c buba-check.zip "$source/tools/windows/buba-check.cmd" "$source/tools/windows/buba-check.ps1"
 sed -e "s|@VERSION@|$version|g" -e "s|@SHA256@|$sum|g" -e "s|@COMMIT@|$commit|g" -e "s|@PACKAGE@|$package|g" \
     -e "s|@REPOSITORY@|$GITHUB_REPOSITORY|g" "$source/docs/release-notes.md" >notes.md
-files=("$iso".0* SHA256SUMS buba-check.zip)
+files=("$iso" SHA256SUMS buba-check.zip)
 if gh release view "$tag" >/dev/null 2>&1; then
     gh release edit "$tag" --notes-file notes.md
     gh release upload "$tag" "${files[@]}" --clobber
@@ -66,6 +65,6 @@ else
 fi
 
 echo "== Download it again and compare"
-again=$(for part in "$iso".0*; do gh release download "$tag" --pattern "$part" --output -; done | sha256sum | cut -c1-64)
+again=$(gh release download "$tag" --pattern "$iso" --output - | sha256sum | cut -c1-64)
 [ "$again" = "$sum" ] || { echo "The release does not give the same ISO: $again"; exit 1; }
-echo "Good: the joined parts have SHA-256 $sum"
+echo "Good: $iso has SHA-256 $sum"
