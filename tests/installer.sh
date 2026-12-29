@@ -36,10 +36,11 @@ case ${0##*/} in
     dd) for arg; do case $arg in if=*) dev=${arg#if=} ;; esac; done
         case $(field 6) in 0) ;; bad) exit 1 ;; *) echo old ;; esac ;;
     mkfs.ext4) touch "$DISKS.formatted"; exit 1 ;;
+    buba-office) [ -e "$DISKS.online" ] ;;
 esac
 T
 chmod +x "$tmp/bin/stand-in"
-for name in id blockdev lsblk partx blkid dd mkfs.ext4 losetup wipefs udevadm umount mount; do ln -s stand-in "$tmp/bin/$name"; done
+for name in id blockdev lsblk partx blkid dd mkfs.ext4 losetup wipefs udevadm umount mount buba-office; do ln -s stand-in "$tmp/bin/$name"; done
 { echo 'set -o errexit -o nounset -o pipefail'; cat nixos/buba-install.sh; } >"$tmp/install"
 run() { printf '%s\n' "$@" | DISKS="$tmp/disks" PATH="$tmp/bin:$PATH" bash "$tmp/install" 2>&1 || true; }
 expect() { grep -qF -- "$2" <<<"$1" || { echo "installer: expected: $2"; echo "$1"; exit 1; }; }
@@ -59,8 +60,11 @@ expect "$(run /dev/sda)" "is not one of the partitions that can be used"
 expect "$(run /dev/sda2 Babu)" "not a valid user name"
 expect "$(run /dev/sda2 "$(cut -d: -f1 /etc/passwd | sed -n 2p)")" "the system itself uses the name"
 expect "$(run /dev/sda2 babu 'x ' x)" "do not match"
-expect "$(run /dev/sda2 babu x x erase)" "you did not type ERASE"
+expect "$(run /dev/sda2 babu x x n erase)" "you did not type ERASE"
+expect "$(run /dev/sda2 babu x x y '' n erase)" "you did not type ERASE"     # wants LibreOffice, but has no internet
+expect "$(run /dev/sda2 babu x x y '' n erase)" "There is no internet yet"
 [ ! -e "$tmp/disks.formatted" ] || { echo "installer: it formatted without a clear yes"; exit 1; }
-expect "$(run /dev/sda2 babu x x ERASE)" "The installation did NOT finish"
+touch "$tmp/disks.online"
+expect "$(run /dev/sda2 babu x x y ERASE)" "The installation did NOT finish"
 [ -e "$tmp/disks.formatted" ] || { echo "installer: it never came to formatting"; exit 1; }
 echo "installer ok"

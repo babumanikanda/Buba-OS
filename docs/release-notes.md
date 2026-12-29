@@ -11,6 +11,10 @@ Buba OS is a Linux system with a floating glass desktop, based on NixOS and Hypr
 - **Files**, our own file manager, with USB sticks, search, thumbnails, drag and drop and a bin
 - **Settings**, with ten pages from Wi-Fi to keyboard layouts
 - **Minimise, maximise and close** on every window, on the right or on the left, and free windows next to the side by side style
+- **LibreOffice** as a download while you install, or later from the launcher
+- **Less work for the laptop.** The bar no longer draws all the time while nothing happens. On battery the glass gets lighter by itself,
+  and a low battery switches to the power saver. Installing reads far less from the stick.
+- **Safe start** in the menu, without any graphics driver, and a screen that says what is known when the desktop does not come up
 - Pinned programs, tooltips and menus in the bar, a welcome panel, a new boot menu, and a terminal in the same look
 - Documents, Downloads and the other usual folders are there from the start
 
@@ -44,7 +48,7 @@ In virtual machines: starting the ISO from a USB stick written in four ways (raw
 ## Known limits
 
 - After installing you add the system to an existing GRUB menu yourself, for example Grub2Win. The README has the text to paste.
-- NVIDIA graphics use the open driver that comes with Linux, and were not tested. If the screen stays black, choose the menu line that ends in "without the NVIDIA driver".
+- NVIDIA graphics use the open driver that comes with Linux, and were not tested. If the screen stays black, choose the menu line that ends in "without the NVIDIA driver", or "safe start".
 - With an external screen connected, the laptop's own screen stays on when you close the lid.
 - Bluetooth devices that ask for a code cannot be paired yet. There is no printing.
 

@@ -7,7 +7,7 @@ let
     magick ${../wallpapers/dusk.png} -resize 1920x1080! -fill black -colorize 45% -strip PNG24:$out
   '';
 in {
-  imports = [ ./small.nix ];
+  imports = [ ./small.nix ./office.nix ];
   options.buba.menuPicture = lib.mkOption { type = lib.types.package; default = menuPicture; description = "Background of the boot menus."; };
   options.buba.bootTheme = lib.mkOption { type = lib.types.package; default = bootTheme; description = "Look of the boot menus."; };
   config = {
@@ -30,6 +30,7 @@ in {
   ];
   boot.consoleLogLevel = 3;
   zramSwap.enable = true;
+  services.journald.settings.Journal.SystemMaxUse = "200M";     # the log could take 4 GB of the disk
 
   # --- slow hard disks: let the desktop read while something else writes, and compress unused memory
   # instead of dropping program files that would have to be read from the disk again

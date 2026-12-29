@@ -76,6 +76,9 @@ apply_look() {
     return 0
 }
 
+# Without a graphics driver the processor draws everything. Blur and movement would then take all its time.
+drawn_by_cpu() { ! compgen -G '/dev/dri/renderD*' >/dev/null; }
+
 cmd_session() {
     [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || die "already inside a desktop. Log out and choose $(name) at the login screen."
     have Hyprland || die "Hyprland is not installed"
@@ -86,6 +89,7 @@ cmd_session() {
     export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
     export QT_QPA_PLATFORMTHEME=${QT_QPA_PLATFORMTHEME:-xdgdesktopportal} XCURSOR_SIZE=${XCURSOR_SIZE:-24}
     export XCURSOR_THEME=${XCURSOR_THEME:-Adwaita}     # otherwise Hyprland shows its own logo as the pointer
+    drawn_by_cpu && export BUBA_PLAIN=1
     systemctl --user reset-failed 'buba-*' 2>/dev/null
     if have start-hyprland; then
         start-hyprland -- --config "$ROOT/hypr/buba.lua"
@@ -116,6 +120,7 @@ cmd_start_services() {
 
 cmd_run_shell() {
     [ -s "$SAFE" ] && export BUBA_SAFE=1
+    drawn_by_cpu && export BUBA_PLAIN=1
     export QT_QPA_PLATFORM=wayland
     exec qs -p "$ROOT/shell"
 }
@@ -138,7 +143,7 @@ cmd_safe() {
 cmd_sync() {   # the shell and Settings call this after each change of state.json and config.json
     local k want="" input="" idle old
     apply_look
-    for k in blur motion dark layout buttonsLeft hue; do want+="$(json "$STATE/state.json" $k -) "; done
+    for k in blur motion dark layout buttonsLeft hue saving; do want+="$(json "$STATE/state.json" $k -) "; done
     # The keyboard list has commas, so it is taken as the whole line.
     for k in keyboard scale naturalScroll tapToClick; do input+="$(grep -o "\"$k\".*" "$CONFIG/config.json" 2>/dev/null) "; done
     idle="$(json "$CONFIG/config.json" lockMinutes 5) $(json "$CONFIG/config.json" sleepMinutes 15)"
@@ -183,7 +188,7 @@ cmd_lock() {
     pidof hyprlock >/dev/null && return 0
     local fmt='%-I:%M' passes=0
     [ "$(json "$CONFIG/config.json" hour24 false)" = true ] && fmt='%H:%M'
-    [ "$(json "$STATE/state.json" blur full)" = full ] && [ ! -s "$SAFE" ] && passes=3
+    [ "$(json "$STATE/state.json" blur full)" = full ] && [ ! -s "$SAFE" ] && ! drawn_by_cpu && passes=3
     sed -e "s|@WALLPAPER@|$(wallpaper)|" -e "s|@NAME@|$(name)|" -e "s|@FORMAT@|$fmt|" -e "s|@PASSES@|$passes|" \
         "$ROOT/hypr/hyprlock.conf" >"$RUNTIME/buba-hyprlock.conf"
     exec hyprlock -c "$RUNTIME/buba-hyprlock.conf"

@@ -12,6 +12,7 @@ Singleton {
     readonly property string dataDir: (Quickshell.env("XDG_DATA_HOME") || home + "/.local/share") + "/buba"
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/buba"
     readonly property bool safe: Quickshell.env("BUBA_SAFE") === "1"
+    readonly property bool plain: safe || Quickshell.env("BUBA_PLAIN") === "1"     // no graphics driver, see bin/buba
     readonly property string shellDir: Quickshell.shellDir
 
     // A bare name is one of our own pictures. Their folder moves with every update, so the full path is never saved.
@@ -24,6 +25,7 @@ Singleton {
     property alias nightTemperature: data.nightTemperature
     property alias lowBattery: data.lowBattery
     property alias criticalBattery: data.criticalBattery
+    property alias saveOnBattery: data.saveOnBattery
     property alias statsSeconds: data.statsSeconds
     property alias keyboard: data.keyboard
     property alias scale: data.scale
@@ -58,6 +60,7 @@ Singleton {
             property int nightTemperature: 4200
             property int lowBattery: 20
             property int criticalBattery: 8
+            property bool saveOnBattery: true
             property int statsSeconds: 3
         }
     }

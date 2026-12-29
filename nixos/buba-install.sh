@@ -106,6 +106,23 @@ IFS= read -rsp "Password: " pass; echo
 IFS= read -rsp "Password again: " again; echo
 [ -n "$pass" ] && [ "$pass" = "$again" ] || stop "the passwords are empty or do not match."
 
+cat <<'T'
+
+LibreOffice (letters, tables, slides) is not on this stick, but it can be downloaded now: about 340 MB,
+and 1.7 GB on the disk. You can also get it later: "Get LibreOffice" in the launcher.
+T
+office=
+read -rp "Download LibreOffice too? Type y or n: " answer
+case $answer in
+    [yY]*)
+        office=yes
+        until buba-office --online; do
+            echo "There is no internet yet. Connect first: the Wi-Fi sign in the bar at the bottom."
+            read -rp "Press Enter to try again, or type n to go on without LibreOffice: " answer
+            case $answer in [nN]*) office=; break ;; esac
+        done ;;
+esac
+
 disk=$(lsblk -dnpo PKNAME "$target")
 echo
 echo "  Partition  $target, $(gb "$(blockdev --getsize64 "$target")"), starts at $(gb $(($(lsblk -dno START "$target") * 512)))"
@@ -136,7 +153,9 @@ mount "$target" "$MNT"
 echo "Copying about 6 GB. On a hard disk this can take half an hour or more, and the"
 echo "number can stand still for minutes. Keep this window open and the charger connected."
 total=$(nix-store -qR "$SYSTEM" | wc -l)
-nixos-install --root "$MNT" --system "$SYSTEM" --no-root-passwd --no-channel-copy 2>&1 |
+# One package after the other. Nix would copy 16 at once, and then the small files of different packages push each other
+# out of memory: the stick is read many times over (8 GB instead of 0.4 GB in a test with 200 packages).
+nixos-install --root "$MNT" --system "$SYSTEM" --no-root-passwd --no-channel-copy --option max-substitution-jobs 1 2>&1 |
     awk -v t="$total" '/^copying path/ { n++; if (n % 20 == 0) { printf "\r  %d%%", 100 * n / t; fflush(); shown = 1 } next } /^(these|  \/nix\/store|warning: unable to download|installation finished)/ { next } { if (shown) print ""; shown = 0; print; fflush() }'
 echo
 
@@ -150,10 +169,23 @@ mkdir -p "$MNT/etc/nixos"
 cp -r "$SOURCE/." "$MNT/etc/nixos/"          # keeps the executable bits: a rebuild needs them
 chmod -R u+w "$MNT/etc/nixos"
 [ -s "$MNT/boot/grub/grub.cfg" ] || { echo "The boot menu was not written, so Grub2Win could not start the system."; exit 1; }
+
+# The system is complete here. Whatever happens to the download, it stays that way.
+if [ -n "$office" ]; then
+    echo "Downloading LibreOffice. Press Ctrl+C to go on without it."
+    trap 'office=failed' INT
+    buba-office --into "$MNT" || office=failed
+    trap - INT
+fi
 echo "Writing the last data to the disk. This can take some minutes."
 sync -f "$MNT"
 umount -R "$MNT" || true
 
+[ "$office" != failed ] || cat <<'T'
+
+  LibreOffice could not be downloaded. Everything else is complete.
+  Get it later in the new system: press the Super key and type "Get LibreOffice".
+T
 cat <<'T'
 
   Done. One step is left, and it is yours: add Buba OS to the Grub2Win menu.

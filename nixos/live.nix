@@ -3,7 +3,7 @@
 let
   installer = pkgs.writeShellApplication {
     name = "buba-install";
-    runtimeInputs = with pkgs; [ util-linux e2fsprogs nixos-install-tools coreutils gnused gawk shadow nix ];
+    runtimeInputs = with pkgs; [ util-linux e2fsprogs nixos-install-tools coreutils gnused gawk shadow nix config.buba.office ];
     text = ''
       SYSTEM=${config.buba.installedSystem}
       SOURCE=${../.}
@@ -55,11 +55,25 @@ in {
       { source = pkgs.writeText "ventoy.dat" "Buba OS finds its own ISO file on a Ventoy stick.\n"; target = "/ventoy.dat"; }
     ];
 
-    # A second line in the start menu, for laptops where the NVIDIA chip leaves the screen black.
-    # The next step is in the same menu: Options, "No modesetting", which uses no graphics driver at all.
+    # More lines in the start menu. The first is for laptops where the NVIDIA chip leaves the screen black.
     specialisation.no-nvidia.configuration = {
       isoImage.configurationName = "without the NVIDIA driver";
       boot.kernelParams = [ "modprobe.blacklist=nouveau" ];
+    };
+    # Uses no graphics driver at all: the processor draws everything on the screen that the firmware has set up. And it
+    # shows what it does instead of the start picture, so a photo tells where a start stops.
+    specialisation.safe.configuration = {
+      isoImage.configurationName = "safe start";
+      boot.kernelParams = lib.mkAfter [ "nomodeset" "plymouth.enable=0" "loglevel=5" "systemd.show_status=1" ];
+    };
+
+    systemd.services.buba-report = {
+      description = "Say what is known when the desktop does not come up";
+      wantedBy = [ "graphical.target" ];
+      after = [ "display-manager.service" ];
+      path = with pkgs; [ procps pciutils kbd plymouth gawk gnugrep gnused ];
+      serviceConfig = { Type = "exec"; StandardInput = "tty"; StandardOutput = "tty"; TTYPath = "/dev/tty8"; };
+      script = builtins.readFile ./live-report.sh;
     };
 
     # The normal start looks for the volume label BUBA_OS. find-iso.sh gives that name to the image where it is missing.

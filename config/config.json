@@ -14,5 +14,6 @@
   "nightTemperature": 4200,
   "lowBattery": 20,
   "criticalBattery": 8,
+  "saveOnBattery": true,
   "statsSeconds": 3
 }

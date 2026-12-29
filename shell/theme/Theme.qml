@@ -8,8 +8,8 @@ Singleton {
     id: root
     readonly property bool dark: Prefs.dark
     readonly property bool calm: Prefs.motion !== "full"
-    readonly property bool reducedMotion: Config.safe || Prefs.motion === "reduced"
-    readonly property bool solid: Config.safe || Prefs.blur === "off"
+    readonly property bool reducedMotion: Config.plain || Prefs.motion === "reduced"
+    readonly property bool solid: Config.plain || Prefs.blur === "off"
 
     // --- hue from the wallpaper
     readonly property string wallpaper: Config.picture(Prefs.wallpaper || Config.wallpaper || "dusk")

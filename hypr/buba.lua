@@ -25,8 +25,11 @@ end
 local config = read(config_dir .. "/config.json")
 local state = read(state_dir .. "/state.json")
 local safe = read(runtime .. "/buba-safe") ~= ""
-local blur = safe and "off" or setting(state, "blur", "full")
-local motion = safe and "reduced" or setting(state, "motion", "full")
+local plain = safe or os.getenv("BUBA_PLAIN") == "1"      -- no graphics driver: the processor draws everything
+local blur = plain and "off" or setting(state, "blur", "full")
+local motion = plain and "reduced" or setting(state, "motion", "full")
+local saving = setting(state, "saving", false)      -- on battery: one pass of blur and no shadows
+if saving and blur == "full" then blur = "light" end
 
 local dark = setting(state, "dark", true)
 local free = setting(state, "layout", "tile") == "float"
@@ -98,7 +101,7 @@ hl.config({
     },
     decoration = {
         rounding = 14,
-        shadow = { enabled = not safe, range = 24, render_power = 3, color = "rgba(00000055)" },
+        shadow = { enabled = not plain and not saving, range = 24, render_power = 3, color = "rgba(00000055)" },
         blur = {
             enabled = blur ~= "off",
             size = blur == "light" and 6 or 8,

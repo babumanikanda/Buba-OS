@@ -18,6 +18,7 @@ Singleton {
     property alias pinned: data.pinned
     property alias launches: data.launches
     property alias hue: data.hue
+    property alias saving: data.saving
     property alias welcomed: data.welcomed
     property alias filesGrid: data.filesGrid
     property alias filesHidden: data.filesHidden
@@ -49,6 +50,7 @@ Singleton {
             property var pinned: ["buba.files", "firefox", "foot", "buba.settings"]
             property var launches: ({})      // how often each app was started, for the order in the launcher
             property real hue: 0.72          // written by the shell for hypr/buba.lua
+            property bool saving: false      // the same: true while the desktop saves power
             property bool welcomed: false
             property bool filesGrid: true
             property bool filesHidden: false

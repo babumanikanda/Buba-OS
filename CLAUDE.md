@@ -48,6 +48,16 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
 - A callback that waits for an answer must not live in a delegate: a refreshed list destroys it.
 - Files deletes only through the bin, and `buba-fs empty` is the one command that deletes for good. Tests: `tests/files.sh`.
 
+- The bar must not draw while nothing happens: one changed number draws the bar and the blur behind it again. `Stats.qml` shows only
+  clear changes. `saving` in `state.json` is written by the shell (on battery) and read by `buba.lua`. `BUBA_PLAIN` means that there
+  is no graphics driver, so no blur and no movement.
+- LibreOffice is not in the image (one file below 2 GiB). `buba-office` downloads it into a profile of its own. The installer does that
+  last, so a failed download never harms the system.
+- The installer copies one package at a time (`max-substitution-jobs 1`). With Nix's 16 at once the small files of the squashfs were
+  read 18 times over.
+- The live system has "safe start" (`nomodeset`, with messages) and `live-report.sh`, which writes what is known on the screen when no
+  desktop comes up after three minutes.
+
 ## Release
 
 - `docs/RELEASE.md` has the steps. `.github/workflows/release.yml` publishes a tested Build ISO run and never builds, so the released

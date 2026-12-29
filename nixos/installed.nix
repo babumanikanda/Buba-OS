@@ -1,8 +1,8 @@
 # The system that `buba-install` puts on the disk. It is built ahead of time, so installing needs no internet.
-{ config, modulesPath, ... }:
+{ config, pkgs, modulesPath, ... }:
 {
   imports = [ "${modulesPath}/profiles/all-hardware.nix" ./nvidia.nix ];
-  fileSystems."/" = { device = "/dev/disk/by-label/BUBA_ROOT"; fsType = "ext4"; };
+  fileSystems."/" = { device = "/dev/disk/by-label/BUBA_ROOT"; fsType = "ext4"; options = [ "noatime" ]; };   # reading a file then writes nothing
 
   # Write a GRUB menu into /boot/grub on our own partition, and install no bootloader anywhere.
   # Grub2Win opens that menu. The EFI partition is neither mounted nor written.
@@ -17,6 +17,15 @@
     boot.loader.grub.configurationName = "without the NVIDIA driver";
     boot.kernelParams = [ "modprobe.blacklist=nouveau,nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm" ];
   };
+
+  environment.systemPackages = [
+    config.buba.office
+    (pkgs.makeDesktopItem {
+      name = "buba-office"; desktopName = "Get LibreOffice"; icon = "libreoffice-startcenter";
+      comment = "Download Writer, Calc and Impress"; keywords = [ "office" "word" "excel" "powerpoint" "document" ];
+      exec = "foot --hold --title=\"Get LibreOffice\" buba-office"; categories = [ "Office" ];
+    })
+  ];
 
   # The person's account is created by the installer.
   users.mutableUsers = true;

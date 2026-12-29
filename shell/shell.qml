@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.theme
 import qs.kit
@@ -51,6 +52,9 @@ ShellRoot {
     readonly property bool night: Night.on
     readonly property real hue: Math.round(Theme.hue * 1000) / 1000
     onHueChanged: Prefs.hue = hue
+    readonly property bool saving: Power.saving
+    onSavingChanged: Prefs.saving = saving
+    Component.onCompleted: Prefs.saving = saving      // what the last session left there may be wrong by now
     Timer { running: !Prefs.welcomed && !Config.safe; interval: 1500; onTriggered: if (!Ui.panel) Ui.toggle("welcome", "") }
 
     // Commands from hypr/buba.lua and bin/buba:  buba ipc <target> <function> [args]
@@ -97,9 +101,21 @@ ShellRoot {
 
     function volumeOsd() { Osd.show(Audio.icon, Audio.muted ? 0 : Audio.volume, Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"); }
 
+    property int modeBefore: -1
     Connections {
         target: Power
-        function onLowChanged() { if (Power.low) root.warn("Battery low", Math.round(Power.level * 100) + "% left. Plug in soon.", "normal"); }
+        function onLowChanged() {
+            if (!Power.low) return;
+            root.warn("Battery low", Math.round(Power.level * 100) + "% left. Plug in soon.", "normal");
+            if (!Config.saveOnBattery || Power.profile === PowerProfile.PowerSaver) return;
+            root.modeBefore = Power.profile;
+            Power.setProfile(PowerProfile.PowerSaver);
+        }
+        function onChargingChanged() {      // back to the mode from before the battery was low, unless somebody chose another one
+            if (!Power.charging || root.modeBefore < 0) return;
+            if (Power.profile === PowerProfile.PowerSaver) Power.setProfile(root.modeBefore);
+            root.modeBefore = -1;
+        }
         function onCriticalChanged() { if (Power.critical) root.warn("Battery very low", "Save your work and plug in now.", "critical"); }
     }
     function warn(title, body, urgency) { Quickshell.execDetached(["notify-send", "-a", Config.name, "-u", urgency, title, body]); }

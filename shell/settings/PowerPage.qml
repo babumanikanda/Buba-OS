@@ -27,6 +27,10 @@ Page {
         }
     }
     Group {
+        visible: Power.present
+        Line { icon: "leaf"; title: "Save power on battery"; sub: "Lighter glass, slower meters, and Saver mode while the battery is low."; toggle: true; on: Config.saveOnBattery; onToggled: v => Config.saveOnBattery = v }
+    }
+    Group {
         title: "When you are away"
         note: "The screen gets darker one minute before it locks. Sleep after a while only happens on battery."
         Line { icon: "lock"; title: "Lock after"; Segmented { width: 330; value: Config.lockMinutes; options: page.minutes([2, 5, 10, 30, 0]); onPicked: v => Config.lockMinutes = v } }

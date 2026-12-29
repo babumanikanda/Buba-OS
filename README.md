@@ -30,7 +30,9 @@ Built on [NixOS](https://nixos.org), [Hyprland](https://hypr.land) and [Quickshe
 - **Quick settings.** Wi-Fi, Bluetooth, sound, brightness, night light and power mode in one place.
 - **One look everywhere.** Light and dark theme, an accent colour taken from your wallpaper, and matching lock screen, login screen
   and boot splash.
-- **Everyday apps included.** Firefox, terminal, text editor, calculator, picture and video viewer.
+- **Everyday apps included.** Firefox, terminal, text editor, calculator, picture and video viewer. LibreOffice is one download away.
+- **Easy on the battery.** An idle desktop draws almost nothing. On battery the glass gets lighter by itself, and a low battery switches to
+  the power saver until you plug in again.
 - **Ways back.** Safe mode without effects, and older versions of the system in the boot menu.
 - **No telemetry.** The Buba OS desktop collects nothing and sends nothing. Firefox has its own privacy settings.
 
@@ -136,7 +138,8 @@ holds data.
    a dynamic disk, say No and stop: that disk cannot be used this way.
 3. **Install.** Start the live system, press Super and open **Install Buba OS**. It lists every partition with its disk, size and
    place. Compare with Disk Management, type the name of yours, choose a user name and password, and type `ERASE`. A hard disk can
-   need half an hour or more.
+   need half an hour or more. It also asks whether it should download **LibreOffice** (about 340 MB, 1.7 GB on the disk). Connect to
+   Wi-Fi first if you want it, or get it later: press Super and type "Get LibreOffice".
 4. **Add it to the boot menu.** The installer does not touch your PC's boot loader. In Windows add a second Grub2Win entry with
    custom code, the same way as above:
 
@@ -147,6 +150,11 @@ holds data.
    search --no-floppy --set=root --label BUBA_ROOT
    configfile /boot/grub/grub.cfg
    ```
+
+### Remove or update LibreOffice
+
+It lies beside the system, so an update of the system does not change it. Run `buba-office` after such an update to get the newer
+one. To remove it: `sudo rm /nix/var/nix/profiles/buba-office*`, and `sudo nix-collect-garbage` gives the space back.
 
 ### Change or update the system
 
@@ -209,9 +217,16 @@ Super is the Windows key.
 - *"could not read the rest of itself from the USB stick":* plug the stick straight into the computer, try another port, or write it
   again.
 
-**The screen stays black at the start.** In the live menu choose the line that ends in "without the NVIDIA driver". If that does not
-help: Options, "No modesetting", then the first line. The installed system has the first choice in its own menu too. For the second
-one, press `e` on a line there, add the word `nomodeset` at the end of the line that starts with `linux`, and press Ctrl+X.
+**The screen stays black at the start.** Wait three minutes: if no desktop comes up, the live system says what it knows about the
+computer. A photo of that screen in an [issue](https://github.com/babumanikanda/Buba-OS/issues) is what we need to find the reason.
+Then restart and choose another line in the menu:
+
+- *without the NVIDIA driver:* for laptops with two graphics chips
+- *safe start:* uses no graphics driver at all, so it is slower and has no blur. It shows what it does while it starts. If it stops
+  there, send a photo of the last lines.
+
+The installed system has the first choice in its own menu too. For the second one, press `e` on a line there, add the word
+`nomodeset` at the end of the line that starts with `linux`, and press Ctrl+X.
 
 **The desktop misbehaves.**
 

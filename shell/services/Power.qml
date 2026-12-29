@@ -20,5 +20,7 @@ Singleton {
     }
     readonly property int profile: PowerProfiles.profile
     readonly property bool fast: PowerProfiles.hasPerformanceProfile
+    // The desktop then draws less: see `saving` in hypr/buba.lua and Stats.qml.
+    readonly property bool saving: Config.saveOnBattery && present && !charging || profile === PowerProfile.PowerSaver
     function setProfile(p) { PowerProfiles.profile = p; }
 }
