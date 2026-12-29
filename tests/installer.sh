@@ -62,7 +62,7 @@ expect "$(run /dev/sda2 "$(cut -d: -f1 /etc/passwd | sed -n 2p)")" "the system i
 expect "$(run /dev/sda2 babu 'x ' x)" "do not match"
 expect "$(run /dev/sda2 babu x x n erase)" "you did not type ERASE"
 expect "$(run /dev/sda2 babu x x y '' n erase)" "you did not type ERASE"     # wants LibreOffice, but has no internet
-expect "$(run /dev/sda2 babu x x y '' n erase)" "There is no internet yet"
+expect "$(run /dev/sda2 babu x x y '' n erase)" "The download server does not answer"
 [ ! -e "$tmp/disks.formatted" ] || { echo "installer: it formatted without a clear yes"; exit 1; }
 touch "$tmp/disks.online"
 expect "$(run /dev/sda2 babu x x y ERASE)" "The installation did NOT finish"

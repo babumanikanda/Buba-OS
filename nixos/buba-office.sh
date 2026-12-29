@@ -6,7 +6,7 @@
 into=
 case ${1:-} in
     --into) into=$2 ;;
-    --online) exec curl -sf --max-time 15 -o /dev/null https://cache.nixos.org/nix-cache-info ;;
+    --online) exec curl -fsS --max-time 15 -o /dev/null https://cache.nixos.org/nix-cache-info ;;
 esac
 # A profile is a link that Nix keeps: what it points to is never cleaned away. This one is in PATH, see nixos/office.nix.
 profile=$into/nix/var/nix/profiles/buba-office
@@ -25,7 +25,7 @@ T
         exec sudo "$0"
     fi
     until "$0" --online; do
-        echo "  There is no internet. Connect first: the Wi-Fi sign in the bar."
+        echo "  The download server does not answer. Connect to the internet first: the Wi-Fi sign in the bar."
         read -rp "  Press Enter to try again, or close this window. " _
     done
 fi

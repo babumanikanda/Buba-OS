@@ -117,7 +117,7 @@ case $answer in
     [yY]*)
         office=yes
         until buba-office --online; do
-            echo "There is no internet yet. Connect first: the Wi-Fi sign in the bar at the bottom."
+            echo "The download server does not answer. Connect to the internet first: the Wi-Fi sign in the bar at the bottom."
             read -rp "Press Enter to try again, or type n to go on without LibreOffice: " answer
             case $answer in [nN]*) office=; break ;; esac
         done ;;

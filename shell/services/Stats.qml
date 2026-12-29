@@ -15,7 +15,7 @@ Singleton {
     property var last: null
 
     Timer {
-        interval: Math.max(1, Config.statsSeconds) * (Prefs.saving ? 4 : 1) * 1000; repeat: true; triggeredOnStart: true
+        interval: Math.max(1, Config.statsSeconds) * (Prefs.saving || Config.plain ? 4 : 1) * 1000; repeat: true; triggeredOnStart: true
         running: root.watchers > 0
         onTriggered: { stat.reload(); mem.reload(); }
     }
