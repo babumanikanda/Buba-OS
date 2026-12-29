@@ -6,7 +6,7 @@ name: Build ISO
 on:
   workflow_dispatch:
   push:
-    paths: [flake.nix, flake.lock, "nixos/**", "shell/**", "bin/**", "hypr/**", "config/**", "login/**", "session/**", "systemd/**", "wallpapers/**", tests/usb.sh, .github/workflows/iso.yml]
+    paths: [flake.nix, flake.lock, "nixos/**", "shell/**", "bin/**", "hypr/**", "config/**", "login/**", "session/**", "systemd/**", "wallpapers/**", tests/usb.sh, tests/vm.sh, tests/install.sh, .github/workflows/iso.yml]
 
 permissions:
   contents: read
@@ -59,6 +59,8 @@ jobs:
         run: tests/usb.sh out/*.iso ventoy
       - name: Start it without a stick, as a file on a Windows drive
         run: tests/usb.sh out/*.iso windows
+      - name: Install it next to a pretend Windows, with LibreOffice, and start the installed system
+        run: tests/install.sh out/*.iso
       - uses: actions/upload-artifact@v4
         with:
           name: buba-os-iso

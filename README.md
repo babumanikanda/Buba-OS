@@ -273,6 +273,7 @@ A keyboard layout with a variant is written with a colon: `"keyboard": "us,in:ta
 | `flake.nix`, `nixos/` | the bootable system and its disk installer |
 | `tests/run.sh` | checks that need no desktop |
 | `tests/usb.sh` | starts an ISO as a USB stick in a virtual machine |
+| `tests/install.sh` | installs an ISO in a virtual machine and starts the installed system |
 | `tools/` | the Windows check, the release script, scripts that made the wallpapers and the icon file |
 
 </details>

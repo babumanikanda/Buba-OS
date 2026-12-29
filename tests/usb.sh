@@ -14,6 +14,8 @@ work=${BUBA_TEST_DIR:-}
 if [ -n "$work" ]; then mkdir -p "$work"; else work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; fi     # the stick is as big as the ISO
 stick=$work/stick.img
 export MTOOLS_SKIP_CHECK=1
+# shellcheck source=tests/vm.sh
+. "$(dirname "$0")/vm.sh"
 
 partition() {   # partition LABEL MEGABYTES: one FAT32 partition, starting at 1 MB
     rm -f "$stick"
@@ -49,19 +51,12 @@ case $way in
         printf 'label: dos\n2048,%d,7\n' $(((size + 200) * 2048)) | sfdisk -q "$stick"
         dd if="$work/part.img" of="$stick" bs=1M seek=1 conv=notrunc,sparse status=none
         rm "$work/part.img"
-        # the first code block of "No USB stick" in the README
-        awk '/^   ```$/ { if (on) exit; on = 1; next } on { sub(/^   /, ""); print }' "$(dirname "$0")/../README.md" >"$work/grub.cfg"
-        grub-mkstandalone ${GRUB_EFI:+-d "$GRUB_EFI"} -O x86_64-efi -o "$work/BOOTX64.EFI" "boot/grub/grub.cfg=$work/grub.cfg"
-        truncate -s 64M "$work/start.iso"
-        mkfs.vfat "$work/start.iso" >/dev/null
-        mmd -i "$work/start.iso" ::/EFI ::/EFI/BOOT
-        mcopy -i "$work/start.iso" "$work/BOOTX64.EFI" ::/EFI/BOOT/
+        grub_disk 1 "$work/start.iso"      # the code block of "No USB stick"
         ;;
     *) echo "unknown way: $way"; exit 1 ;;
 esac
 
-# systemd takes extra units from the machine's SMBIOS strings. One reports the desktop on the serial port.
-unit() { printf 'type=11,value=io.systemd.credential.binary:%s=%s' "$1" "$(base64 -w0)"; }
+# One extra unit reports the desktop on the serial port.
 report=$(unit systemd.extra-unit.buba-test.service <<'U'
 [Service]
 Type=oneshot
@@ -74,13 +69,9 @@ U
 )
 pull=$(unit systemd.unit-dropin.multi-user.target <<<$'[Unit]\nWants=buba-test.service')
 
-machine=(-machine q35 -m 4096 -smp "$(nproc)" -vga none -device virtio-vga -display none -nic none)
-if [ -w /dev/kvm ]; then machine+=(-accel kvm -cpu host) limit=${BUBA_TEST_SECONDS:-240}; else machine+=(-accel "tcg,thread=multi" -cpu max) limit=${BUBA_TEST_SECONDS:-900}; fi
-if [ "$firmware" = uefi ]; then
-    for dir in "${OVMF:-/usr/share/OVMF}" /usr/share/OVMF; do for x in _4M ""; do [ ! -f "$dir/OVMF_CODE$x.fd" ] || { code=$dir/OVMF_CODE$x.fd vars=$dir/OVMF_VARS$x.fd; break 2; }; done; done
-    install -m644 "$vars" "$work/vars.fd"
-    machine+=(-drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$work/vars.fd")
-fi
+machine+=(-nic none)
+limit=${BUBA_TEST_SECONDS:-$((240 * slow))}
+[ "$firmware" != uefi ] || uefi
 stickdevice=usb-storage,drive=stick,removable=on,bootindex=2
 [ "$way" != windows ] || stickdevice=virtio-blk-pci,drive=stick,bootindex=2
 if [ "$way" = ventoy ]; then
