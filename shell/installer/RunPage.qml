@@ -16,7 +16,7 @@ Page {
             width: parent.width; height: 40
             Txt { x: 4; height: 40; text: Job.percent < 0 ? "" : Job.percent + "%"; font.pixelSize: Theme.hero; strong: true }
             Txt { anchors { right: parent.right; rightMargin: 4 } height: 40; color: Theme.dim; verticalAlignment: Text.AlignBottom; bottomPadding: 5
-                  text: Job.minutes > 0 ? "About " + Job.minutes + (Job.minutes === 1 ? " minute" : " minutes") + " for this step" : "" }
+                  text: Job.percent > 96 ? "The last small files take a while" : Job.minutes > 0 ? "About " + Job.minutes + (Job.minutes === 1 ? " minute" : " minutes") + " for this step" : "" }
         }
         Rectangle {
             width: parent.width; height: 10; radius: 5; color: Theme.track

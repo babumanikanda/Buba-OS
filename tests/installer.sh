@@ -42,8 +42,8 @@ T
 chmod +x "$tmp/bin/stand-in"
 for name in id blockdev lsblk partx blkid dd mkfs.ext4 losetup wipefs udevadm umount mount buba-office; do ln -s stand-in "$tmp/bin/$name"; done
 { echo 'set -o errexit -o nounset -o pipefail'; cat nixos/buba-install.sh; } >"$tmp/install"
-run() { printf '%s\n' "$@" | DISKS="$tmp/disks" PATH="$tmp/bin:$PATH" bash "$tmp/install" $mode 2>&1 || true; }
-mode=
+run() { printf '%s\n' "$@" | DISKS="$tmp/disks" PATH="$tmp/bin:$PATH" bash "$tmp/install" ${mode[@]+"${mode[@]}"} 2>&1 || true; }
+mode=()
 expect() { grep -qF -- "$2" <<<"$1" || { echo "installer: expected: $2"; echo "$1"; exit 1; }; }
 
 list=$(run "" | tr -s ' ')
@@ -71,13 +71,13 @@ expect "$(run /dev/sda2 babu x x y ERASE)" "The installation did NOT finish"
 rm "$tmp/disks.formatted"
 
 # What the window uses
-mode=list
+mode=(list)
 expect "$(run)" '|/dev/sda1|107374182400|1048576|no|holds data (ntfs) "Movies"|id/dev/sda1'
 expect "$(run)" '|/dev/sda2|64424509440|2097152|blank|can be used, looks blank|id/dev/sda2'
 expect "$(run)" '|/dev/sda3|64424509440|3145728|used|'
-mode="name Babu"; expect "$(run)" "not a valid user name"
-mode="name babu"; [ -z "$(run)" ] || { echo "installer: babu is a good name"; exit 1; }
-mode=run
+mode=(name Babu); expect "$(run)" "not a valid user name"
+mode=(name babu); [ -z "$(run)" ] || { echo "installer: babu is a good name"; exit 1; }
+mode=(run)
 expect "$(run /dev/sda1 id/dev/sda1 babu x no)" "@failed /dev/sda1 cannot be used: holds data (ntfs)"
 expect "$(run /dev/sda6 id/dev/sda6 babu x no)" "@failed /dev/sda6 cannot be used: EFI partition"
 expect "$(run /dev/sda id/dev/sda babu x no)" "@failed /dev/sda cannot be used"

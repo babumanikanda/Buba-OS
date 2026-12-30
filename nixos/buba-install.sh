@@ -234,8 +234,8 @@ mount "$target" "$MNT"
 
 step copy "Copying about 6 GB. On a hard disk this can take half an hour or more, and the
 number can stand still for minutes. Keep this window open and the charger connected."
-# Many small files take a little more room on the disk than their size.
-with_percent $(($(nix --extra-experimental-features nix-command path-info -S "$SYSTEM" | awk '{ print $NF }') * 107 / 100 / 1048576)) copy_system
+# Many small files take more room on the disk than their size: 13 % in a test.
+with_percent $(($(nix --extra-experimental-features nix-command path-info -S "$SYSTEM" | awk '{ print $NF }') * 113 / 100 / 1048576)) copy_system
 
 step account "Creating the account"
 nixos-enter --root "$MNT" -- useradd -m -G wheel,video,input,networkmanager "$user"

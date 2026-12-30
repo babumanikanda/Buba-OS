@@ -141,6 +141,7 @@ holds data.
    Management does, and only empty partitions can be chosen. Then it asks for a user name and password, whether it should download
    **LibreOffice** (340 MB, 1.7 GB on the disk; you can also get it later with "Get LibreOffice"), and for a last yes. A hard disk
    can need half an hour or more. The same without the window: `sudo buba-install` in the terminal.
+   ![The installer with a picture of the disk: only the empty partition can be chosen](docs/installer.png)
 4. **Add it to the boot menu.** The installer does not touch your PC's boot loader. In Windows add a second Grub2Win entry with
    custom code, the same way as above:
 
