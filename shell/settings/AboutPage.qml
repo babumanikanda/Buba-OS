@@ -27,7 +27,7 @@ Page {
     }
     Group {
         visible: !!page.facts.live
-        Line { icon: "hard-drive-download"; title: "Install Buba OS"; sub: "Copies the system to an empty partition you choose"; go: true; onClicked: Quickshell.execDetached([Config.terminal, "--hold", "--title=Install Buba OS", "sudo", "buba-install"]) }
+        Line { icon: "hard-drive-download"; title: "Install Buba OS"; sub: "Copies the system to an empty partition you choose"; go: true; onClicked: Quickshell.execDetached(["buba", "installer"]) }
     }
     Group {
         title: "This computer"

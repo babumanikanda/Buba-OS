@@ -18,7 +18,13 @@ Singleton {
 
     function strengthIcon(s) { return s > .66 ? "wifi" : s > .33 ? "wifi-high" : s > .1 ? "wifi-low" : "wifi-zero"; }
     function toggle() { Networking.wifiEnabled = !Networking.wifiEnabled; }
-    function scan(on) { if (wifi) wifi.scannerEnabled = on; }
+    // Networks are looked for while a list is open. The adapter can be missing at that moment: a new process, such as Settings,
+    // hears of it only a little later, and it comes and goes with USB sticks.
+    property int lists: 0
+    readonly property bool looking: lists > 0 && wifiOn
+    function look() { if (wifi) wifi.scannerEnabled = looking; }
+    onLookingChanged: look()
+    onWifiChanged: look()
     function isOpen(n) { return n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe; }
     function takesPassword(n) { return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(n.security); }
     // NetworkManager drops a password that breaks the rules without a word, so check it first. "" means fine.

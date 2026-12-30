@@ -168,8 +168,8 @@ cmd_run_idle() {
     exec hypridle -c "$conf"
 }
 
-# Our two apps. Each is one process with all its windows; a second call only opens another window in it.
-cmd_app() {   # cmd_app files|settings [PATH|PAGE]
+# Our own apps. Each is one process with all its windows; a second call only opens another window in it.
+cmd_app() {   # cmd_app files|settings|installer [PATH|PAGE]
     local app=$1 what=${2:-}
     if [ "$app" = files ] && [ -n "$what" ]; then
         case $what in file://*) what=${what#file://}; what=/${what#*/}; what=$(printf '%b' "${what//%/\\x}") ;; esac
@@ -177,7 +177,7 @@ cmd_app() {   # cmd_app files|settings [PATH|PAGE]
         [ "$what" = bin: ] || [ -d "$what" ] || what=$(dirname -- "$what")
     fi
     if qs -p "$ROOT/shell/$app.qml" ipc call "$app" open "$what" >/dev/null 2>&1; then
-        [ "$app" != settings ] || hyprctl eval 'for _, w in ipairs(hl.get_windows()) do if w.class == "buba.settings" then buba.bring(w.address) end end' >/dev/null 2>&1
+        [ "$app" = files ] || hyprctl eval "for _, w in ipairs(hl.get_windows()) do if w.class == 'buba.$app' then buba.bring(w.address) end end" >/dev/null 2>&1
         return 0
     fi
     export QT_QPA_PLATFORM=wayland BUBA_OPEN=$what BUBA_PAGE=$what
@@ -327,7 +327,7 @@ case "${1:-help}" in
     start-services) cmd_start_services ;;
     run-shell) cmd_run_shell ;;
     run-idle) cmd_run_idle ;;
-    files | settings) cmd_app "$1" "${2:-}" ;;
+    files | settings | installer) cmd_app "$1" "${2:-}" ;;
     window) case ${2:-} in minimize | maximize) hyprctl eval "buba.$2()" >/dev/null ;; *) die "usage: buba window minimize|maximize" ;; esac ;;
     run-clipboard) exec wl-paste --watch buba-clip-store ;;
     failed-message) cmd_failed_message ;;

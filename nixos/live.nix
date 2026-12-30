@@ -15,7 +15,7 @@ let
   '';
   menuEntry = pkgs.makeDesktopItem {
     name = "buba-install"; desktopName = "Install Buba OS"; icon = "buba";
-    exec = "foot --hold --title=\"Install Buba OS\" sudo buba-install"; categories = [ "System" ];
+    exec = "buba installer"; categories = [ "System" ]; startupWMClass = "buba.installer";
   };
 
   # `configfile` this from another GRUB, with iso_path set and exported. isoboot is what the ISO's own menu

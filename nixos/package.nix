@@ -2,7 +2,7 @@
 { lib, stdenvNoCC, bash, gsettings-desktop-schemas, hyprpolkitagent, hyprlandPlugins, xkeyboard_config }:
 stdenvNoCC.mkDerivation {
   pname = "buba";
-  version = "1.1";
+  version = "1.2";
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [ ../bin ../hypr ../shell ../systemd ../session ../config ../wallpapers ../login ];

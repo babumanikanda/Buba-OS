@@ -4,6 +4,14 @@ Buba OS is a Linux system with a floating glass desktop, based on NixOS and Hypr
 
 ## New in this version
 
+- **The installer has a window of its own**, with a picture of the disk, your account, LibreOffice, a last check and the progress. No
+  terminal any more.
+- **Maximise always does something.** A window that is alone on the screen filled it already, so the button seemed dead. It now becomes
+  a smaller free window, and the next click fills the screen.
+- **Settings shows the Wi-Fi networks around you.** It started looking before the adapter was known, and found nothing.
+
+## New in 1.1-beta
+
 - **One ISO file.** No more parts to join: the image is a quarter smaller. It leaves out firmware for phones, ARM boards and data
   centre cards, and old versions of Intel Wi-Fi firmware.
 - **USB sticks start again.** 1.0-beta stopped with "could not find the file" on every stick. Now sticks written with balenaEtcher,

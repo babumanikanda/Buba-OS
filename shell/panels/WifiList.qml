@@ -12,8 +12,8 @@ Column {
     property real tall: 300
     signal leaving()                   // another window opens
     spacing: 8
-    Component.onCompleted: Net.scan(true)
-    Component.onDestruction: Net.scan(false)
+    Component.onCompleted: Net.lists++
+    Component.onDestruction: Net.lists--
     Txt { visible: root.error; width: root.width; text: root.error; color: Theme.bad; font.pixelSize: Theme.small; wrapMode: Text.Wrap }
     Txt { visible: Net.networks.length === 0; width: root.width; height: 60; horizontalAlignment: Text.AlignHCenter; color: Theme.dim; text: !Net.wifi ? "No Wi-Fi adapter found" : Net.wifiOn ? "Looking for networks" : "Wi-Fi is off" }
     ListView {

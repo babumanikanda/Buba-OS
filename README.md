@@ -30,6 +30,7 @@ Built on [NixOS](https://nixos.org), [Hyprland](https://hypr.land) and [Quickshe
 - **Quick settings.** Wi-Fi, Bluetooth, sound, brightness, night light and power mode in one place.
 - **One look everywhere.** Light and dark theme, an accent colour taken from your wallpaper, and matching lock screen, login screen
   and boot splash.
+- **An installer with a window.** Choose the empty partition on a picture of the disk, watch the progress, keep using the desktop.
 - **Everyday apps included.** Firefox, terminal, text editor, calculator, picture and video viewer. LibreOffice is one download away.
 - **Easy on the battery.** An idle desktop draws almost nothing. On battery the glass gets lighter by itself, and a low battery switches to
   the power saver until you plug in again.
@@ -136,10 +137,10 @@ holds data.
 2. **Make room.** In Windows Disk Management shrink a drive by 30 GB or more (60 GB is comfortable: type 61440). Choose "New Simple
    Volume" on the free space, "Do not assign a drive letter" and "Do not format this volume". If Windows wants to convert the disk to
    a dynamic disk, say No and stop: that disk cannot be used this way.
-3. **Install.** Start the live system, press Super and open **Install Buba OS**. It lists every partition with its disk, size and
-   place. Compare with Disk Management, type the name of yours, choose a user name and password, and type `ERASE`. A hard disk can
-   need half an hour or more. It also asks whether it should download **LibreOffice** (about 340 MB, 1.7 GB on the disk). Connect to
-   Wi-Fi first if you want it, or get it later: press Super and type "Get LibreOffice".
+3. **Install.** Start the live system, press Super and open **Install Buba OS**. Its window shows every disk as a picture, as Disk
+   Management does, and only empty partitions can be chosen. Then it asks for a user name and password, whether it should download
+   **LibreOffice** (340 MB, 1.7 GB on the disk; you can also get it later with "Get LibreOffice"), and for a last yes. A hard disk
+   can need half an hour or more. The same without the window: `sudo buba-install` in the terminal.
 4. **Add it to the boot menu.** The installer does not touch your PC's boot loader. In Windows add a second Grub2Win entry with
    custom code, the same way as above:
 

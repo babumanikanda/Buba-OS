@@ -55,6 +55,12 @@ Hyprland 0.57.2 (Lua config), Quickshell 0.3.2, Qt 6.12.
   last, so a failed download never harms the system.
 - The installer copies one package at a time (`max-substitution-jobs 1`). With Nix's 16 at once the small files of the squashfs were
   read 18 times over.
+- The installer window (`buba installer`, `shell/installer`) never decides what is safe. `buba-install list|name|online|run` does, with
+  the same code as the terminal version, and checks the answers again just before formatting. `tests/installer.sh` covers both.
+- A new process (Settings, installer) hears of the Wi-Fi adapter a moment after its start. `Net.qml` therefore follows `lists` and
+  `wifi`; one call at the start of a page is lost. Test with `modprobe mac80211_hwsim`.
+- A lone tiled window fills the screen, so `buba.maximize()` makes it a smaller free window instead of maximising it.
+- Objects from a JS array that a Repeater hands out are copies: compare them by a key, never with `===`.
 - The live system has "safe start" (`nomodeset`, with messages) and `live-report.sh`, which writes what is known on the screen when no
   desktop comes up after three minutes.
 

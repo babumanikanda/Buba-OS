@@ -144,7 +144,7 @@ hl.window_rule({ name = "xwayland-drags", match = { class = "^$", title = "^$", 
 if free then hl.window_rule({ name = "free-windows", match = { class = ".*" }, float = true }) end
 hl.window_rule({ name = "small-dialogs", match = { title = "^(Open File|Save File|Save As|Open Folder|File Upload).*" }, float = true })
 hl.window_rule({ name = "small-tools", match = { class = "^(org.gnome.Calculator|pavucontrol|nm-connection-editor|org.pulseaudio.pavucontrol)$" }, float = true })
-hl.window_rule({ name = "settings", match = { class = "^buba.settings$" }, float = true, center = true })
+hl.window_rule({ name = "settings", match = { class = "^buba.(settings|installer)$" }, float = true, center = true })
 
 -- Hyprland cannot minimise. A minimised window waits on a hidden workspace, and the bar shows its icon faded.
 -- It also ignores the minimise button that programs draw themselves. So every window gets our title bar, `buba sync`
@@ -155,7 +155,23 @@ function buba.minimize(w)
     w = w or hl.get_active_window()
     if w then hl.dispatch(hl.dsp.window.move({ workspace = hidden, follow = false, window = "address:" .. w.address })) end
 end
-function buba.maximize() hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })) end
+-- A window that is alone in the side by side style fills the screen already, so maximising it would change nothing. It
+-- becomes a smaller free window instead, as when Windows restores one. The next click then maximises it.
+function buba.maximize()
+    local w = hl.get_active_window()
+    if not w then return end
+    local alone = not w.floating
+    for _, other in ipairs(alone and hl.get_windows() or {}) do
+        if other.address ~= w.address and not other.floating and other.workspace and other.workspace.id == w.workspace.id then alone = false end
+    end
+    local toggle = hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })
+    if not alone then hl.dispatch(toggle) return end
+    if w.fullscreen == 1 then hl.dispatch(toggle) end      -- left over from when it had neighbours
+    local screen = hl.get_active_monitor()
+    hl.dispatch(hl.dsp.window.float({ action = "on" }))
+    hl.dispatch(hl.dsp.window.resize({ x = math.floor(screen.width / screen.scale * 0.7), y = math.floor(screen.height / screen.scale * 0.68), relative = false }))
+    hl.dispatch(hl.dsp.window.center())
+end
 function buba.bring(address)   -- to this workspace if it was minimised, and in front of the others
     local at = "address:" .. address
     local w = hl.get_window(at)

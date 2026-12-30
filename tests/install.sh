@@ -43,10 +43,11 @@ service() {   # service COMMAND: a unit that runs it, writes to the serial port 
 }
 
 echo "== Install"
-service 'for i in $(seq 30); do buba-office --online && break; sleep 2; done; printf "%%s\n" /dev/sda3 mani "secret pass" "secret pass" y ERASE | buba-install && echo BUBA-TEST installed' >"$work/install.service"
+# The same commands that the installer window uses
+service 'set -o pipefail; for i in $(seq 30); do buba-install online && break; sleep 2; done; buba-install list; id=$(buba-install list | grep "|/dev/sda3|" | grep "|blank|" | cut -d "|" -f 9); printf "%%s\n" /dev/sda3 "$id" mani "secret pass" yes | buba-install run | grep --line-buffered -v "^@percent .*[1-9]$" && echo BUBA-TEST installed' >"$work/install.service"
 run 900 "$work/install.service" -drive "if=none,id=iso,format=raw,readonly=on,file=$iso" -device virtio-blk-pci,drive=iso,bootindex=1
 grep -aq "BUBA-TEST installed" "$work/serial.log" || fail "the installer"
-! grep -aq "LibreOffice could not be downloaded" "$work/serial.log" || fail "the download of LibreOffice"
+! grep -aq "^@office failed" "$work/serial.log" || fail "the download of LibreOffice"
 [ "$(others)" = "$before" ] || fail "the other partitions changed"
 
 echo "== Start the installed system with the code from the README"
